@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { notify } from '@/lib/notify';
+import { notify, notifyEvent } from '@/lib/notifications/router';
 import { notificationLink } from '@/lib/notificationLink';
 
 /**
@@ -15,7 +15,7 @@ export async function noticeOwner(
   const person = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, isActive: true } });
   if (!person?.isActive) return;
   if (what.kind === 'project') {
-    await notify(userId, 'project.ownerAssigned', { project: what.name }, notificationLink(person.role, 'project', { projectId: what.id }));
+    await notifyEvent(userId, 'project.ownerAssigned', { project: what.name, projectId: what.id });
   } else {
     await notify(userId, 'requisition.ownerAssigned', { title: what.title }, notificationLink(person.role, 'requisition', { requisitionId: what.id }));
   }

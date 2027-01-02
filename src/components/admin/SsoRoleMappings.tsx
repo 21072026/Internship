@@ -3,6 +3,7 @@
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
@@ -41,11 +42,13 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const [priority, setPriority] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const base = `/api/admin/organizations/${encodeURIComponent(orgId)}/sso-role-mappings`;
   const roleLabel = (r: string) => (t.roleNames as Record<string, string>)[r.toLowerCase()] ?? r;
 
   const load = useCallback(async () => {
     const res = await sendRequest(base);
+    setLoadFailed(!res.ok);
     if (!res.ok) return;
     const data = await res.json();
     setMappings(data.mappings ?? []);
@@ -111,7 +114,9 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
         <p className="text-xs text-gray-500 dark:text-gray-400">{t.organizations.ssoRoleMappingsHint}</p>
       </div>
 
-      {mappings.length === 0 ? (
+      {loadFailed ? (
+        <LoadErrorLine onRetry={load} testId="sso-role-mappings-failed" />
+      ) : mappings.length === 0 ? (
         <p className="text-sm text-gray-500" data-testid="sso-role-mappings-empty">{t.organizations.ssoRoleNone}</p>
       ) : (
         <table role="table" className="stack-table w-full text-sm" data-testid="sso-role-mappings-table">

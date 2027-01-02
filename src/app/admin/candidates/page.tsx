@@ -7,8 +7,10 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { ColumnPicker, useListColumns } from '@/components/ui/ListColumns';
 import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
 import { ListSortSelect } from '@/components/ListSortSelect';
+import { SortTh, type TableSort } from '@/components/ui/SortTh';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import { FollowUpChip } from '@/components/FollowUpChip';
@@ -76,6 +78,7 @@ interface Candidate {
   whatsapp?: string;
   city?: string;
   createdAt: string;
+  source?: { name: string } | null;
   isActive: boolean;
   /**
    * A /apply account whose mentor declined and which shows no sign of life
@@ -97,9 +100,24 @@ interface Candidate {
     kind?: string | null;
     mentor: { id: string; fullName: string };
     company: { id: string; name: string } | null;
+    project?: { id: string; name: string } | null;
     contact?: { email: string | null } | null;
   }[];
 }
+
+// The table's optional columns, in its order; name and stage are always there.
+// Without a choice the first ones show, the later three of them from a wide screen on.
+const COLUMNS = ['mentor', 'company', 'project', 'contact', 'phone', 'city', 'source', 'university', 'graduationYear', 'skills', 'tags', 'added'] as const;
+type Column = (typeof COLUMNS)[number];
+const OWN_COLUMNS: Partial<Record<Column, string>> = {
+  mentor: '',
+  company: 'hidden lg:table-cell print:table-cell',
+  contact: '',
+  phone: 'hidden 2xl:table-cell print:table-cell',
+  tags: 'hidden 2xl:table-cell print:table-cell',
+};
+// A lead has no studies, skills or project (see the filters).
+const INTERNSHIP_COLUMNS: readonly Column[] = ['project', 'university', 'graduationYear', 'skills'];
 
 /** When a running trial, or the contract of a customer who gave notice, ends; the expected close in the list that asks for it. */
 function CustomerDates({ relation, showClose }: { relation: Candidate['menteeRelations'][number]; showClose: boolean }) {
@@ -158,6 +176,61 @@ export default function CandidatesPage() {
   });
   const PAGE_SIZE = 24;
   const [view, setView] = useListView('candidates');
+  const offered = COLUMNS.filter((c) => !isMarketing || !INTERNSHIP_COLUMNS.includes(c));
+  const [chosenColumns, setChosenColumns] = useListColumns('candidates', offered);
+  const columns = chosenColumns ?? offered.filter((c) => c in OWN_COLUMNS);
+  const columnLabels: Record<Column, string> = {
+    mentor: t.candidates.mentor,
+    company: t.listView.company,
+    project: t.listView.project,
+    contact: t.listView.lastContact,
+    phone: t.listView.phone,
+    city: t.listView.city,
+    source: t.listView.source,
+    university: t.listView.university,
+    graduationYear: t.listView.graduationYear,
+    skills: t.listView.skills,
+    tags: t.listView.tags,
+    added: t.listView.added,
+  };
+  // Chosen columns may scroll sideways: who the row is about stays in sight.
+  const nameClass = chosenColumns ? 'sticky left-0 z-[1] bg-white dark:bg-gray-900' : '';
+  const columnClass = (c: Column) => (chosenColumns ? '' : OWN_COLUMNS[c] ?? '');
+  const columnCell = (c: Column, candidate: Candidate): React.ReactNode => {
+    const relation = candidate.menteeRelations[0];
+    switch (c) {
+      case 'mentor':
+        return relation ? <PersonHoverCard personId={relation.mentor.id} name={relation.mentor.fullName} role="MENTOR" /> : null;
+      case 'company':
+        return relation?.company ? <Link href={`/admin/companies/${relation.company.id}`} className="hover:text-blue-700 hover:underline dark:hover:text-blue-300">{relation.company.name}</Link> : null;
+      case 'project':
+        return relation?.project ? <Link href={`/projects/${relation.project.id}`} className="hover:text-blue-700 hover:underline dark:hover:text-blue-300">{relation.project.name}</Link> : null;
+      case 'contact':
+        return relation ? (
+          <div className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
+            {lastContact(relation.lastContactAt)}
+            {relation.nextActionAt && <div><FollowUpChip at={relation.nextActionAt} /></div>}
+            {isMarketing && <CustomerDates relation={relation} showClose={statusFilter === CLOSE_LATE_FILTER} />}
+          </div>
+        ) : null;
+      case 'phone':
+        return candidate.phone ? <span className="whitespace-nowrap">{candidate.phone}</span> : null;
+      case 'city':
+        return candidate.city || null;
+      case 'source':
+        return candidate.source?.name ?? null;
+      case 'university':
+        return [candidate.university, candidate.department].filter(Boolean).join(' · ') || null;
+      case 'graduationYear':
+        return candidate.graduationYear ?? null;
+      case 'skills':
+        return candidate.skills.length > 0 ? <span title={candidate.skills.join(', ')}>{candidate.skills.slice(0, 3).map(clipSkillLabel).join(', ')}{candidate.skills.length > 3 && ` +${candidate.skills.length - 3}`}</span> : null;
+      case 'tags':
+        return (candidate.tags ?? []).length > 0 ? <TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /> : '';
+      case 'added':
+        return <RelativeTime date={candidate.createdAt} />;
+    }
+  };
   const [loading, setLoading] = useState(true);
   const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter, cohort: cohortFilter } = f;
   // Both lists answer for the whole organization only.
@@ -193,6 +266,11 @@ export default function CandidatesPage() {
   // Until one is picked, the order follows the filter: the unassigned queue
   // starts with the longest wait.
   const sort = candidateSort(f.sort, statusFilter);
+  // The table's headers set the same order as the picker: the server sorts, over every page.
+  const headerSort: TableSort<'name' | 'added'> = {
+    state: ({ name: 'name', newest: '-added', oldest: 'added', due: '' } as const)[sort],
+    toggle: (by) => setFilter({ sort: by === 'name' ? (sort === 'name' ? '' : 'name') : sort === 'newest' ? 'oldest' : 'newest' }),
+  };
   // Whose people: any mentor, a deactivated one included (#4795). Such a mentor is
   // in no picker, so the answer names them.
   const ownerFilter = f.owner;
@@ -738,6 +816,9 @@ export default function CandidatesPage() {
             {loading ? t.common.loading : `${t.candidates.title}: ${total}`}
           </p>
           <ListViewSwitch value={view} onChange={setView} />
+          {view === 'table' && (
+            <ColumnPicker columns={offered.map((key) => ({ key, label: columnLabels[key] }))} shown={columns} chosen={chosenColumns !== null} onChange={setChosenColumns} />
+          )}
         </div>
         {selected.size > 0 && (
           <div data-testid="candidates-bulk-bar" className="flex w-full flex-wrap items-center gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
@@ -997,16 +1078,15 @@ export default function CandidatesPage() {
         {view === 'table' ? (
         <ListTable
           testId="candidates-table"
+          scroll={chosenColumns !== null}
           head={
             <>
               <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>
-              <th>{t.listView.name}</th>
+              <SortTh sort={headerSort} by="name" className={nameClass}>{t.listView.name}</SortTh>
               <th>{t.listView.stage}</th>
-              <th>{t.candidates.mentor}</th>
-              <th className="hidden lg:table-cell print:table-cell">{t.listView.company}</th>
-              <th>{t.listView.lastContact}</th>
-              <th className="hidden 2xl:table-cell print:table-cell">{t.listView.phone}</th>
-              <th className="hidden 2xl:table-cell print:table-cell">{t.listView.tags}</th>
+              {columns.map((c) => c === 'added'
+                ? <SortTh key={c} sort={headerSort} by="added" className={columnClass(c)}>{columnLabels[c]}</SortTh>
+                : <th key={c} className={columnClass(c)}>{columnLabels[c]}</th>)}
             </>
           }
         >
@@ -1017,7 +1097,7 @@ export default function CandidatesPage() {
                 <td>
                   <input type="checkbox" checked={selected.has(candidate.id)} onChange={() => toggleSelect(candidate.id)} aria-label={`${t.candidates.selectOne}: ${candidate.fullName}`} />
                 </td>
-                <td className="max-w-[16rem]">
+                <td className={`max-w-[16rem] ${nameClass}`}>
                   <Link href={`/admin/candidates/${candidate.id}`} className="block break-words font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300">
                     {candidate.fullName}
                   </Link>
@@ -1036,17 +1116,7 @@ export default function CandidatesPage() {
                     {candidate.orphan && <Badge variant="warning" title={t.candidates.orphanHint}>{t.candidates.orphanBadge}</Badge>}
                   </div>
                 </td>
-                <td className="break-words">
-                  {activeRelation ? <PersonHoverCard personId={activeRelation.mentor.id} name={activeRelation.mentor.fullName} role="MENTOR" /> : t.common.none}
-                </td>
-                <td className="hidden break-words lg:table-cell print:table-cell">{activeRelation?.company ? <Link href={`/admin/companies/${activeRelation.company.id}`} className="hover:text-blue-700 hover:underline dark:hover:text-blue-300">{activeRelation.company.name}</Link> : t.common.none}</td>
-                <td className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
-                  {activeRelation ? lastContact(activeRelation.lastContactAt) : t.common.none}
-                  {activeRelation?.nextActionAt && <div><FollowUpChip at={activeRelation.nextActionAt} /></div>}
-                  {activeRelation && isMarketing && <CustomerDates relation={activeRelation} showClose={statusFilter === CLOSE_LATE_FILTER} />}
-                </td>
-                <td className="hidden whitespace-nowrap 2xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
-                <td className="hidden 2xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
+                {columns.map((c) => <td key={c} className={`max-w-[16rem] break-words ${columnClass(c)}`}>{columnCell(c, candidate) ?? t.common.none}</td>)}
               </tr>
             );
           })}

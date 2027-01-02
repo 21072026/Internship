@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notify, notifyEvent } from '@/lib/notifications/router';
 import { tenantAdminWhere } from '@/lib/tenantAdmins';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -236,11 +236,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       syncProjectSeriesInBackground(id);
     }
 
-    await notify(
+    // Bell and mail: the person asked and then waits outside the project.
+    await notifyEvent(
       existing.userId,
       decision === 'APPROVED' ? 'project.joinApproved' : 'project.joinRejected',
-      { project: project?.name ?? '' },
-      `/projects/${id}`
+      { project: project?.name ?? '', projectId: id },
     );
     await logActivity({
       action: decision === 'APPROVED' ? 'project.join_approved' : 'project.join_rejected',

@@ -7,6 +7,7 @@
 import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
@@ -32,12 +33,14 @@ const STATUS_CLASS: Record<Delivery['status'], string> = {
 export function WebhookDeliveries({ hookId }: { hookId: string }) {
   const t = useT();
   const [rows, setRows] = useState<Delivery[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [note, setNote] = useState('');
   const [count, setCount] = useState('10');
 
   const load = useCallback(async () => {
     const res = await sendRequest(`/api/admin/webhooks/deliveries?webhookId=${encodeURIComponent(hookId)}&limit=25`);
-    setRows(res.ok ? ((await res.json()).deliveries ?? []) : []);
+    setLoadFailed(!res.ok);
+    if (res.ok) setRows((await res.json()).deliveries ?? []);
   }, [hookId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -81,6 +84,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
         </Button>
         {note && <span role="status" className="text-xs text-gray-600 dark:text-gray-300">{note}</span>}
       </div>
+      {loadFailed && <LoadErrorLine onRetry={load} testId={`webhook-deliveries-error-${hookId}`} />}
       {rows === null ? null : rows.length === 0 ? (
         <p className="text-xs text-gray-400">{t.integrations.deliveriesEmpty}</p>
       ) : (

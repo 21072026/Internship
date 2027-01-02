@@ -92,6 +92,8 @@ test('mentee sees their issued certificate, downloads it and gets a LinkedIn add
       .poll(() => prisma.notification.count({ where: { userId: mentee.id, type: 'certificate.issued' } }))
       .toBe(1);
     expect((await prisma.notification.findFirstOrThrow({ where: { userId: mentee.id, type: 'certificate.issued' } })).link).toBe('/portal/journey');
+    // By mail as well: most mentees are done with the programme by then.
+    expect(await prisma.notificationDelivery.count({ where: { userId: mentee.id, eventKey: 'certificate.issued', channel: 'email' } })).toBe(1);
     // A reference letter has no portal card, so it notifies nobody.
     const letter = await mentorPage.request.post(`/api/mentorship/${relation.id}/certificate`, {
       data: { variant: 'REFERENCE_LETTER', locale: 'en', body: 'A reference.' },

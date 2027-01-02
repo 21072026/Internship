@@ -789,6 +789,22 @@ const messages: typeof en = {
           'Aşama sürelerini “Ayarlar” altında, “Pipeline ve süreler” sekmesinde belirlersin.',
         ],
       },
+      lists: {
+        title: 'Listeyle çalışmak',
+        steps: [
+          'Birkaç kişiyi, şirketi ya da mentorluğu işaretle; çıkan çubuk hepsi için yapabileceklerini gösterir: takip planlama, etiket ya da sorumlu verme, arşivleme. Sonraki sayfalarla birlikte listenin tamamını da seçebilirsin.',
+          'Sık kullandığın filtreleri “Görünümü kaydet” ile saklar, ekibinle paylaşabilirsin. Büyük listeler tablo olarak da gösterilir ve CSV olarak iner.',
+          'Menüde açık sayfanın yanındaki iğne onu en üstte tutar.',
+        ],
+      },
+      'programme-end': {
+        title: 'Bir program bittiğinde',
+        steps: [
+          '“Mentorluklar” sayfasında “Bitiş tarihi yaklaşan ya da geçen” filtresi süresi dolan eşleştirmeleri listeler. İşaretleyip birlikte uzat ya da “Tamamlandı olarak işaretle” de. İki taraf da haber alır.',
+          'Sonraki dönem için “Kohortlar” sayfasında kohortun menüsünü aç, “Sonraki dönem için kopyala”yı seç.',
+          'Biten kohortu arşivle. Yeni işlerde artık sunulmaz, kişileri ve raporları olduğu gibi kalır.',
+        ],
+      },
       requests: {
         title: 'Başvurular ve talepler',
         body: [

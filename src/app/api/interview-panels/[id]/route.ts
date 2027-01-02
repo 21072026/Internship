@@ -286,6 +286,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // derived from the roster), and someone removed by mistake and put back
       // finds their draft again.
       if (dropped.count > 0) changed.push(`-${dropped.count} interviewers`);
+      // They were told to score it, by mail too: without a word they would still
+      // come to the interview, and find a panel that is not theirs any more.
+      const gone = panel.members.filter((m) => remove.includes(m.userId) && m.userId !== session.user.id);
+      await Promise.all(gone.map((m) => notifyEvent(m.userId, 'interview.unassigned', {})));
     }
 
     await logActivity({

@@ -102,6 +102,9 @@ test('two-person publish: admin drafts, publish blocked until the author approve
   await expect
     .poll(async () => prisma.notification.count({ where: { userId: mentorId, type: 'testimonial.approvalRequested' } }))
     .toBe(1);
+  await expect
+    .poll(async () => prisma.notificationDelivery.count({ where: { userId: mentorId, eventKey: 'testimonial.approvalRequested', channel: 'email' } }))
+    .toBe(1);
 
   // Publishing before approval is refused server-side.
   const early = await page.request.patch('/api/admin/testimonials', {

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Long pickers can be typed in**: the company a contact moves to and the cohort or company an administrator is limited to use `<SearchSelect>` instead of a native list of every record.",
+  "notes": {
+    "en": ["When you move a contact to another company, or limit an administrator to a cohort or company, you can now type to find it in a long list."],
+    "tr": ["Bir muhatabı başka şirkete taşırken ya da bir yöneticiyi bir kohort veya şirketle sınırlarken artık uzun listede yazarak arayabilirsin."],
+    "de": ["Wenn du einen Kontakt zu einem anderen Unternehmen verschiebst oder eine Admin-Person auf eine Kohorte oder ein Unternehmen beschränkst, kannst du in langen Listen jetzt tippen und suchen."]
+  }
+}

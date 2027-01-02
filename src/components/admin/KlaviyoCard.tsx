@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { importReasonText } from '@/lib/importReasonText';
@@ -84,6 +85,7 @@ export function KlaviyoCard() {
   const t = useT();
   const k = t.integrations.klaviyo;
   const [view, setView] = useState<View | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -103,6 +105,7 @@ export function KlaviyoCard() {
 
   const load = useCallback(async () => {
     const res = await sendRequest('/api/admin/integrations/klaviyo');
+    setLoadFailed(!res.ok);
     if (res.ok) setView(await res.json());
   }, []);
 
@@ -144,6 +147,7 @@ export function KlaviyoCard() {
   const toggle = async (enabled: boolean) => {
     const { res, data } = await call('toggle', '/api/admin/integrations/klaviyo', { method: 'PATCH', body: JSON.stringify({ enabled }) });
     if (res.ok) setView(data);
+    else setMessage({ ok: false, text: errorText(data.code) });
   };
 
   const syncNow = async (scope: 'profiles' | 'all' = 'profiles') => {
@@ -158,7 +162,7 @@ export function KlaviyoCard() {
     if (res.ok) {
       setView({ connected: data.connected, connection: data.connection, linkedProfiles: data.linkedProfiles, resources: data.resources ?? [] });
       if (data.outcome === 'error') setMessage({ ok: false, text: errorText(data.code) });
-    }
+    } else setMessage({ ok: false, text: errorText(data.code) });
   };
 
   const runPreview = async () => {
@@ -232,6 +236,8 @@ export function KlaviyoCard() {
         <CardTitle>{k.title}</CardTitle>
       </CardHeader>
       <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{k.intro}</p>
+      {/* Unread is not "not connected": the form below would ask for a key that is already saved. */}
+      {loadFailed && <LoadErrorLine onRetry={load} testId="klaviyo-load-error" />}
 
       {c && (
         <div className="mb-4 space-y-1 text-sm" data-testid="klaviyo-status">

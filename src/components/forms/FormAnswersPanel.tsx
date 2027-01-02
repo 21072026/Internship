@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { localized, type RenderedField } from '@/components/forms/FormFieldInput';
 import type { LocalizedText } from '@/lib/forms/schema';
@@ -22,19 +23,10 @@ interface AnsweredForm {
 export function FormAnswersPanel({ userId }: { userId: string }) {
   const t = useT();
   const locale = useLocale();
-  const [forms, setForms] = useState<AnsweredForm[]>([]);
+  const { data, failed, reload } = usePanelData<{ forms?: AnsweredForm[] }>(`/api/admin/users/${encodeURIComponent(userId)}/form-answers`);
+  const forms = data?.forms ?? [];
 
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/admin/users/${encodeURIComponent(userId)}/form-answers`)
-      .then((r) => (r.ok ? r.json() : { forms: [] }))
-      .then((d) => live && setForms(Array.isArray(d.forms) ? d.forms : []))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [userId]);
-
+  if (failed) return <LoadErrorCard onRetry={reload} title={t.dynamicFields.heading} testId="form-answers-failed" />;
   if (forms.length === 0) return null;
 
   const show = (field: RenderedField, value: unknown): string => {

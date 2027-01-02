@@ -3,6 +3,7 @@
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
@@ -57,6 +58,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
   const [target, setTarget] = useState('department');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const base = `/api/admin/organizations/${encodeURIComponent(orgId)}/sso-attribute-mappings`;
 
   const fieldLabels: Record<string, string> = {
@@ -79,6 +81,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
 
   const load = useCallback(async () => {
     const res = await sendRequest(base);
+    setLoadFailed(!res.ok);
     if (!res.ok) return;
     const data = await res.json();
     setMappings(data.mappings ?? []);
@@ -151,7 +154,9 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
         <p className="text-xs text-gray-500 dark:text-gray-400">{o.ssoSyncHint}</p>
       </div>
 
-      {mappings.length === 0 ? (
+      {loadFailed ? (
+        <LoadErrorLine onRetry={load} testId="sso-attribute-mappings-failed" />
+      ) : mappings.length === 0 ? (
         <p className="text-sm text-gray-500" data-testid="sso-attribute-mappings-empty">{o.ssoSyncNone}</p>
       ) : (
         <table className="w-full text-sm" data-testid="sso-attribute-mappings-table">

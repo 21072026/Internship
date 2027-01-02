@@ -52,6 +52,27 @@ test.describe('Admin screens say when something failed', () => {
   // A service worker answers its page's requests itself, past page.route().
   test.use({ serviceWorkers: 'block' });
 
+  test('a panel that draws nothing when it is empty still says that it failed', async ({ page }) => {
+    const email = uniqueEmail('panel-failure');
+    const mentorEmail = uniqueEmail('panel-failure-mentor');
+    try {
+      await signIn(page, email);
+      const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+      const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'Panel Failure Mentor', org.id);
+      const answers = '**/form-answers';
+      await page.route(answers, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' }));
+      await page.goto(`/admin/mentors/${mentor.id}`);
+      const failed = page.getByTestId('form-answers-failed');
+      await expect(failed).toBeVisible();
+      await page.unroute(answers);
+      await failed.getByTestId('form-answers-failed-retry').click();
+      await expect(failed).toHaveCount(0);
+    } finally {
+      await cleanupByEmail(mentorEmail);
+      await cleanupByEmail(email);
+    }
+  });
+
   test('a list that cannot be loaded offers a retry instead of "none"', async ({ page }) => {
     test.setTimeout(240_000);
     const email = uniqueEmail('load-failure');

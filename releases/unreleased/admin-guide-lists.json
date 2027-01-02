@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Administrator guide**: two sections on `/help`, working through a list (bulk actions, saved views, table and CSV, pinned pages) and what to do when a programme ends (extend or complete pairings, clone and archive the cohort).",
+  "notes": {
+    "en": [
+      "The help for administrators now explains bulk actions in lists and the end of a programme."
+    ],
+    "tr": [
+      "Yönetici yardımı artık listelerde toplu işlemleri ve program sonunu da anlatıyor."
+    ],
+    "de": [
+      "Die Hilfe für Administratoren erklärt jetzt auch Sammelaktionen in Listen und das Ende eines Programms."
+    ]
+  }
+}

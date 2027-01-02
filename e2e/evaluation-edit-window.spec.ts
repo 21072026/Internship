@@ -242,6 +242,8 @@ test('a reopened panel still hides the other scorecards, and a scored interviewe
       data: { title: 'Reopen round, take two', removeInterviewerIds: [b.id] },
     });
     expect(edited.status()).toBe(200);
+    // Told once, without naming the candidate.
+    expect(await prisma.notification.count({ where: { userId: b.id, type: 'interview.unassigned' } })).toBe(1);
     const afterEdit = await (await page.request.get(`/api/interview-panels/${panelId}`)).json();
     expect(afterEdit.panel.title).toBe('Reopen round, take two');
     expect(afterEdit.roster.map((r: { userId: string }) => r.userId)).toEqual([a.id]);

@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { ScrollText } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { MatchScoreBreakdown } from '@/components/matching/MatchScoreBreakdown';
 import type { MatchBreakdownEntry } from '@/lib/matching/types';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Decision {
   id: string;
@@ -29,18 +30,11 @@ interface Decision {
 export function MatchDecisionPanel({ relationId }: { relationId: string }) {
   const t = useT();
   const d = t.matchDecision;
-  const [rows, setRows] = useState<Decision[] | null>(null);
+  const { data, failed, reload } = usePanelData<{ decisions?: Decision[] }>(`/api/admin/match-decisions?relationId=${encodeURIComponent(relationId)}`);
+  const rows = data?.decisions ?? [];
 
-  useEffect(() => {
-    let alive = true;
-    fetch(`/api/admin/match-decisions?relationId=${encodeURIComponent(relationId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => { if (alive) setRows(body?.decisions ?? []); })
-      .catch(() => { if (alive) setRows([]); });
-    return () => { alive = false; };
-  }, [relationId]);
-
-  if (!rows || rows.length === 0) return null;
+  if (failed) return <LoadErrorCard onRetry={reload} title={d.title} testId="match-decision-failed" />;
+  if (rows.length === 0) return null;
   return (
     <Card data-testid="match-decision-panel">
       <CardHeader>

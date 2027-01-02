@@ -15,7 +15,7 @@ import { pdfFilename } from '@/lib/download';
 import { certificateTitle } from '@/lib/certificateTemplates';
 import { generateCertificatePdf } from '@/lib/certificatePdf';
 import { logActivity } from '@/lib/activity';
-import { notifyIfAllowed } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import type { DocumentType } from '@prisma/client';
 import { requireCapability } from '@/lib/capabilityGate';
 
@@ -138,7 +138,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // variant alone, so a reference letter would point at nothing. No text or
     // title travels — the title is in the generator's locale, not the reader's.
     if (variant === 'CERTIFICATE') {
-      await notifyIfAllowed(relation.menteeId, 'mentorship', 'certificate.issued', {}, '/portal/journey');
+      await notifyEvent(relation.menteeId, 'certificate.issued', {}, { orgId: relation.orgId, dedupeKey: `certificate:${doc.id}` });
     }
 
     return NextResponse.json({ document: doc }, { status: 201 });

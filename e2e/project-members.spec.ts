@@ -51,6 +51,8 @@ test('project members: add, promote, last-owner guard, legacy-owner repointing',
     expect(removed.ok()).toBeTruthy();
     const after = await prisma.project.findUnique({ where: { id: projectId }, select: { ownerUserId: true } });
     expect(after!.ownerUserId).toBe(m2.id);
+    // They are told: added was announced, taken off used to be silent.
+    expect(await prisma.notification.count({ where: { userId: m1.id, type: 'project.memberRemoved' } })).toBe(1);
 
     // Last-owner guards: neither removal nor demotion may leave zero owners.
     const lastRemove = await page.request.delete(`/api/projects/${projectId}/members`, { data: { userId: m2.id } });

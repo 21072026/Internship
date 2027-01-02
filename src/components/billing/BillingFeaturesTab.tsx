@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarClock, CreditCard, Sparkles } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
@@ -105,25 +107,17 @@ function GrantForm({ onDone }: { onDone: () => void }) {
   const toast = useToast();
   const f = t.billing.features;
   const labels = t.entitlements.features as Record<string, string>;
-  const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
-  const [orgId, setOrgId] = useState('');
+  const [picked, setPicked] = useState('');
   const [feature, setFeature] = useState(GRANTABLE[0]);
   const [note, setNote] = useState('');
   const [until, setUntil] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    // The orgs of this super admin's world — the same list /admin/organizations shows.
-    fetch('/api/admin/organizations')
-      .then((r) => (r.ok ? r.json() : { organizations: [] }))
-      .then((d: { organizations?: { id: string; name: string }[] }) => {
-        const list = d.organizations ?? [];
-        setOrgs(list);
-        setOrgId((cur) => cur || list[0]?.id || '');
-      })
-      .catch(() => setOrgs([]));
-  }, []);
+  // The orgs of this super admin's world — the same list /admin/organizations shows.
+  const orgOptions = useOptions<{ id: string; name: string }>('/api/admin/organizations', 'organizations');
+  const orgs = orgOptions.items;
+  const orgId = picked || orgs[0]?.id || '';
 
   const submit = async (action: 'grant' | 'revoke') => {
     setBusy(true);
@@ -160,10 +154,11 @@ function GrantForm({ onDone }: { onDone: () => void }) {
         <CardTitle>{f.grantTitle}</CardTitle>
       </CardHeader>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{f.grantIntro}</p>
+      <OptionsError of={[orgOptions]} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="text-gray-700 dark:text-gray-200">{f.org}</span>
-          <select className={field} value={orgId} onChange={(e) => setOrgId(e.target.value)} data-testid="billing-grant-org">
+          <select className={field} value={orgId} onChange={(e) => setPicked(e.target.value)} data-testid="billing-grant-org">
             {orgs.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}

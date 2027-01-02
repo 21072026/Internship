@@ -33,6 +33,11 @@ export type LinkKind =
   | 'dashboard'
   // The weekly reports of a pair (#4198): the mentee's panel, or the mentor's tab.
   | 'weeklyReports'
+  // The questions of a pair: the mentee's panel, the mentor's page of the mentee, the thread for anybody else.
+  | 'questions'
+  // The mentee's certificate card, and the page where an author approves a quote.
+  | 'certificate'
+  | 'testimonialApproval'
   // A hiring role (#1944): the applicant board for the company that owns it,
   // the requisition record for an admin, the role's root for everybody else.
   | 'requisition'
@@ -121,6 +126,13 @@ export function notificationLink(
     if (role === 'MENTOR' && relationId) return `/mentor/mentees/${relationId}?tab=reports`;
     return root;
   }
+  if (kind === 'questions') {
+    if (role === 'MENTEE') return PORTAL_LINKS.questions;
+    if (!relationId) return root;
+    return role === 'MENTOR' ? `/mentor/mentees/${relationId}` : `/messages/${relationId}`;
+  }
+  if (kind === 'certificate') return role === 'MENTEE' ? PORTAL_LINKS.certificate : root;
+  if (kind === 'testimonialApproval') return '/testimonials/approve';
   if (kind === 'support') return '/messages/support';
   if (kind === 'supportQueue') {
     const ticketId = validId(ids.ticketId);

@@ -114,6 +114,8 @@ export const HELP_GUIDES = {
       { id: 'assign', screen: '/admin/candidates', also: ['/admin/mentorship', '/admin/matching', '/admin/mentors'] },
       { id: 'board', screen: '/admin/board' },
       { id: 'attention', screen: '/admin/health', also: ['/admin/sla', '/admin/re-engagement'] },
+      { id: 'lists', screen: '/admin/candidates' },
+      { id: 'programme-end', screen: '/admin/mentorship', also: ['/admin/cohorts'] },
       { id: 'requests', screen: '/admin/mentor-applications', also: ['/admin/company-inquiries'] },
       { id: 'companies', screen: '/admin/companies' },
       { id: 'hiring', screen: '/admin/hiring', also: ['/admin/requisitions', '/admin/interview-requests', '/admin/offers', '/admin/placements'] },

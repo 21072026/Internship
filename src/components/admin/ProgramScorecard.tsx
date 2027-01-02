@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, HeartPulse } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { MIN_TO_JUDGE, SCORECARD_THRESHOLDS, type ScorecardBand, type ScorecardRow, type ScorecardUnit } from '@/lib/programScorecard';
 
 // The programme health scorecard (#1908): one row per indicator — value, the
@@ -19,24 +20,11 @@ const BAND_VARIANT: Record<ScorecardBand, 'success' | 'warning' | 'danger'> = { 
 export function ProgramScorecard() {
   const t = useT();
   const s = t.scorecard;
-  const [rows, setRows] = useState<ScorecardRow[] | null>(null);
+  const { data, failed, reload } = usePanelData<{ rows?: ScorecardRow[] }>('/api/admin/analytics/scorecard');
+  const rows = data?.rows ?? [];
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/analytics/scorecard')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled) setRows(d?.rows ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setRows([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (rows === null || rows.length === 0) return null;
+  if (failed) return <LoadErrorCard onRetry={reload} title={s.title} testId="program-scorecard-failed" />;
+  if (rows.length === 0) return null;
 
   const fmt = (value: number, unit: ScorecardUnit) => s.units[unit].replace('{v}', String(value));
   const target = (row: { target: number; direction: 'higher' | 'lower'; unit: ScorecardUnit }) =>
