@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -257,6 +258,7 @@ export default function FormBuilderPage() {
     <div className="space-y-6">
       <div>
         <Link href="/admin/forms" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600"><ArrowLeft className="h-4 w-4" />{F.back}</Link>
+        <RecordTitle name={form.key} />
         <h1 className="mt-2 flex flex-wrap items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
           <code>{form.key}</code>
           <Badge variant={isPublished && !form.archivedAt ? 'success' : 'default'} data-testid="form-version-badge">{form.archivedAt ? F.retired : isPublished ? F.live : F.draft} {F.version.replace('{n}', String(form.version))}</Badge>

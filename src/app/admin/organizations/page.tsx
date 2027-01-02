@@ -998,7 +998,7 @@ export default function AdminOrganizationsPage() {
                       <div className="flex flex-wrap gap-3">
                         <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandName} value={brandName} disabled={brandLocked} onChange={(e) => setBrandName(e.target.value)} placeholder="Acme" /></div>
                         <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandColor} value={brandColor} disabled={brandLocked} onChange={(e) => setBrandColor(e.target.value)} placeholder="#2563eb" /></div>
-                        <div className="flex-1 min-w-[220px]"><Input label={t.organizations.brandLogoUrl} hint={t.organizations.brandLogoHint} value={brandLogoUrl} disabled={brandLocked} onChange={(e) => setBrandLogoUrl(e.target.value)} placeholder="https://…/logo.svg" /></div>
+                        <div className="flex-1 min-w-[220px]"><Input label={t.organizations.brandLogoUrl} inputMode="url" hint={t.organizations.brandLogoHint} value={brandLogoUrl} disabled={brandLocked} onChange={(e) => setBrandLogoUrl(e.target.value)} placeholder="https://…/logo.svg" /></div>
                         <div className="flex-1 min-w-[200px]"><Input label={t.organizations.brandSupportEmail} type="email" value={brandSupport} disabled={brandLocked} onChange={(e) => setBrandSupport(e.target.value)} placeholder="help@acme.com" /></div>
                       </div>
                     )}
@@ -1162,13 +1162,13 @@ export default function AdminOrganizationsPage() {
                           {ssoProvider !== 'oidc' && (
                             <>
                               <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoEntryPoint} value={ssoEntryPoint} disabled={ssoTrustLocked} onChange={(e) => setSsoEntryPoint(e.target.value)} placeholder="https://idp.example.com/sso" /></div>
-                              <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoLogoutUrl} value={ssoLogoutUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoLogoutUrl(e.target.value)} placeholder="https://idp.example.com/slo" data-testid="sso-logout-url" /></div>
+                              <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoLogoutUrl} inputMode="url" value={ssoLogoutUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoLogoutUrl(e.target.value)} placeholder="https://idp.example.com/slo" data-testid="sso-logout-url" /></div>
                             </>
                           )}
                         </div>
                         {ssoProvider === 'oidc' && (
                           <div className="flex flex-wrap gap-3" data-testid="sso-oidc-fields">
-                            <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoDiscoveryUrl} value={ssoDiscoveryUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoDiscoveryUrl(e.target.value)} placeholder="https://login.example.com/.well-known/openid-configuration" data-testid="sso-discovery-url" /></div>
+                            <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoDiscoveryUrl} inputMode="url" value={ssoDiscoveryUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoDiscoveryUrl(e.target.value)} placeholder="https://login.example.com/.well-known/openid-configuration" data-testid="sso-discovery-url" /></div>
                             <div className="flex-1 min-w-[180px]"><Input label={t.organizations.ssoClientId} value={ssoClientId} disabled={ssoTrustLocked} onChange={(e) => setSsoClientId(e.target.value)} data-testid="sso-client-id" /></div>
                             <div className="flex-1 min-w-[180px]">
                               <Input

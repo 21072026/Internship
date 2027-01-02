@@ -343,7 +343,7 @@ export default function NewOrganizationPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-4">
                     <Input label={W.brandName} value={draft.brandName} onChange={(e) => set('brandName', e.target.value)} maxLength={191} data-testid="org-wizard-brand-name" />
-                    <Input label={W.brandLogoUrl} hint={W.brandLogoHint} value={draft.brandLogoUrl} onChange={(e) => set('brandLogoUrl', e.target.value)} placeholder="https://" maxLength={2000} />
+                    <Input label={W.brandLogoUrl} inputMode="url" hint={W.brandLogoHint} value={draft.brandLogoUrl} onChange={(e) => set('brandLogoUrl', e.target.value)} placeholder="https://" maxLength={2000} />
                     <Input
                       label={W.brandColor}
                       value={draft.brandColor}

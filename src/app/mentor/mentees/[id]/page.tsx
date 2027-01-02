@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -445,6 +446,7 @@ export default function MenteeDetailPage() {
             widening the row. */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
+            <RecordTitle name={relation.mentee.fullName} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{relation.mentee.fullName}</h1>
             <p className="text-gray-500 break-words" data-private>{realEmail(relation.mentee.email)}</p>
             {/* The in-app thread with this mentee (#1130). It used to be reachable

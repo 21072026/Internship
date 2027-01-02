@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { notArchived } from '@/lib/notArchived';
 import { realEmail } from '@/lib/leadEmail';
 import { useState, useEffect, useCallback } from 'react';
@@ -494,6 +495,7 @@ export default function AdminMenteeDetailPage() {
         <RecordPager list="/admin/candidates" id={user.id} label={t.candidateDetail.back} />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
+            <RecordTitle name={user.fullName} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{user.fullName}</h1>
             <p className="text-gray-500 break-words" data-testid="candidate-email" data-private>
               {realEmail(user.email, user.contactEmail)}

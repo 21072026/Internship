@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import type { TagOption } from '@/components/TagFilter';
 import { useOptions } from '@/lib/useOptions';
@@ -227,6 +228,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
       </Link>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
+          <RecordTitle name={campaign.name} />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{campaign.name}</h1>
           <p className="mt-1 text-sm text-gray-500">
             <Badge variant={isDraft ? 'default' : 'success'} data-testid="post-campaign-status">{c.statuses[campaign.status]}</Badge>

@@ -22,7 +22,7 @@ export function ExportCsvLink({ dataset, qs }: { dataset: 'placements' | 'requis
     <a
       href={`/api/admin/export/${dataset}${qs ? `?${qs}` : ''}`}
       download
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
+      className="inline-flex print:hidden min-h-10 items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
       data-testid={`${dataset}-export`}
     >
       <Download className="h-4 w-4" aria-hidden />

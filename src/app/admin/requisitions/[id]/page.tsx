@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { MatchScoreBreakdown } from '@/components/matching/MatchScoreBreakdown';
 import type { MatchBreakdownEntry } from '@/lib/matching/types';
 import { useCallback, useEffect, useState } from 'react';
@@ -135,6 +136,7 @@ export default function AdminRequisitionDetailPage() {
       <RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} />
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
+          <RecordTitle name={requisition.title} />
           <h1 className="min-w-0 text-2xl font-bold text-gray-900 dark:text-gray-100">{requisition.title}</h1>
           <Badge>{(t.requisitions.statuses as Record<string, string>)[requisition.status] ?? requisition.status}</Badge>
           <May permission="company.write"><Button size="sm" variant="outline" className="ml-auto" loading={opening} onClick={() => void openEdit()} data-testid="requisition-edit"><Pencil className="h-4 w-4" aria-hidden />{t.requisitions.edit}</Button></May>

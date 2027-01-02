@@ -41,7 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
     // The browser refuses "example.com" in a url field, so it is completed on
     // leaving the field, and on Enter, which submits without leaving it.
-    const address = props.type === 'url' ? {
+    const address = props.type === 'url' || props.inputMode === 'url' ? {
       onBlur: (e: FocusEvent<HTMLInputElement>) => { completeAddress(e.currentTarget); props.onBlur?.(e); },
       onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') completeAddress(e.currentTarget); props.onKeyDown?.(e); },
     } : props.type === 'email' && !props.multiple ? {

@@ -523,7 +523,7 @@ export default function AdminRosterFeedsPage() {
             </div>
 
             {draft.transport === 'HTTPS' ? (
-              <Input label={L.url} value={draft.url} onChange={(e) => set('url', e.target.value)} error={fieldErrors.url} data-testid="feed-url" />
+              <Input label={L.url} inputMode="url" value={draft.url} onChange={(e) => set('url', e.target.value)} error={fieldErrors.url} data-testid="feed-url" />
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input label={L.sftpHost} value={draft.sftpHost} onChange={(e) => set('sftpHost', e.target.value)} error={fieldErrors.sftpHost} />

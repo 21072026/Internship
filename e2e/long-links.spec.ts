@@ -39,6 +39,21 @@ test('a long CV link is kept whole, a webhook address that is too long is refuse
     await expect(admin.getByText(`at most 191 characters; this one has ${long.length}`)).toBeVisible();
     await field.fill('https://example.com/webhook');
     await expect(admin.getByText('at most 191 characters')).toHaveCount(0);
+    // An address typed without its beginning is completed on leaving the field.
+    await field.fill('hooks.example.com/crm');
+    await field.blur();
+    await expect(field).toHaveValue('https://hooks.example.com/crm');
+
+    // Its signing secret is shown one time, so it can be copied whole.
+    await admin.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    // The route looks the host up, which a test machine without DNS cannot.
+    await admin.route('**/api/admin/webhooks', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 201, json: { secret: 'whsec_shown_once' } }) : route.fallback()));
+    await admin.locator('form').filter({ has: field }).getByRole('checkbox').first().check();
+    await field.press('Enter');
+    await expect(admin.getByTestId('webhook-secret')).toContainText('whsec_shown_once');
+    await admin.getByTestId('webhook-secret-copy').click();
+    await expect(admin.getByTestId('webhook-secret-copy')).toContainText('Copied');
+    expect(await admin.evaluate(() => navigator.clipboard.readText())).toBe('whsec_shown_once');
   } finally {
     for (const e of [adminEmail, menteeEmail]) await cleanupByEmail(e);
     await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});

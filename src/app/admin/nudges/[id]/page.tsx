@@ -3,6 +3,7 @@
 // One nudge rule (#1686): edit it, dry-run the audience (who it would reach
 // right now and who the limits leave out — nothing is sent), switch it on or
 // off (an audited action), and see what it sent.
+import { RecordTitle } from '@/components/RecordTitle';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -101,6 +102,7 @@ export default function NudgeRulePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin/nudges" className="text-sm text-blue-600 hover:underline">← {t.nudges.back}</Link>
+          <RecordTitle name={draft.name} />
           <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">
             {draft.name}{' '}
             <Badge variant={draft.enabled ? 'success' : 'default'} data-testid="nudge-status">{draft.enabled ? t.nudges.on : t.nudges.off}</Badge>

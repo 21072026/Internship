@@ -43,7 +43,7 @@ export default function LineChart({
   return (
     <div ref={parentRef} className="h-full w-full">
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-label={ariaLabel}>
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="print:h-auto print:max-w-full" role="img" aria-label={ariaLabel}>
           <Group left={MARGIN.left} top={MARGIN.top}>
             <line x1={0} x2={innerWidth} y1={innerHeight} y2={innerHeight} stroke="var(--chart-grid)" />
             <line x1={0} x2={innerWidth} y1={0} y2={0} stroke="var(--chart-grid)" strokeDasharray="2 3" />

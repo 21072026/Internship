@@ -13,6 +13,9 @@ import { useEffect, useState } from 'react';
  * Starts `false` so the first client render matches the server-rendered markup;
  * the switch happens in an effect, so there is no hydration mismatch.
  */
+/** For a board: a sheet of paper is narrow too, but it prints every stage, not the one a phone shows. */
+export const NARROW_SCREEN = 'screen and (max-width: 1023px)';
+
 export function useIsNarrow(query = '(max-width: 1023px)') {
   const [narrow, setNarrow] = useState(false);
 

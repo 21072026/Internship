@@ -70,20 +70,20 @@ export function BoardPhaseGroups({
     );
     if (layout === 'row') {
       return (
-        <section key={group.key} className="flex-shrink-0 rounded-xl border border-gray-100 bg-white/40">
+        <section key={group.key} className={`flex-shrink-0 rounded-xl border border-gray-100 bg-white/40 print:w-full${groupTotal === 0 ? ' print:hidden' : ''}`}>
           {header}
-          {!isCollapsed && <div className="flex gap-3 px-2 pb-2">{renderColumns(statuses)}</div>}
+          {!isCollapsed && <div className="flex gap-3 px-2 pb-2 print:flex-wrap">{renderColumns(statuses)}</div>}
         </section>
       );
     }
     return (
-      <section key={group.key} className="rounded-xl border border-gray-100 bg-white/40">
+      <section key={group.key} className={`rounded-xl border border-gray-100 bg-white/40${groupTotal === 0 ? ' print:hidden' : ''}`}>
         {header}
         {!isCollapsed && (
           <HorizontalScrollArea
             testId={`board-scroll-${group.key}`}
             label={t.a11y.scrollableColumns}
-            className="flex gap-4 px-3 pb-4"
+            className="flex gap-4 px-3 pb-4 print:flex-wrap"
           >
             {renderColumns(statuses)}
           </HorizontalScrollArea>
@@ -94,7 +94,7 @@ export function BoardPhaseGroups({
 
   if (layout === 'row') {
     return (
-      <HorizontalScrollArea testId={testId} label={t.a11y.scrollableColumns} className="flex items-start gap-3 pb-4">
+      <HorizontalScrollArea testId={testId} label={t.a11y.scrollableColumns} className="flex items-start gap-3 pb-4 print:flex-wrap">
         {sections}
       </HorizontalScrollArea>
     );

@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useState, useEffect, useCallback } from 'react';
 import { PromotionRelationsChoice, type OpenRelationSummary } from '@/components/PromotionRelationsChoice';
 import type { PromotionChoice } from '@/lib/promotionRelationsRule';
@@ -172,6 +173,7 @@ export default function MentorApplicationDetailPage() {
 
       <div className="flex items-start justify-between gap-3 mb-6">
         <div>
+          <RecordTitle name={app.fullName} />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{app.fullName}</h1>
           <p className="text-gray-500 mt-1">{a.appliedOn.replace('{date}', formatDate(app.createdAt, locale))}</p>
         </div>

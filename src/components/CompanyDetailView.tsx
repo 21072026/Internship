@@ -1,3 +1,4 @@
+import { RecordTitle } from '@/components/RecordTitle';
 import { interpolate } from '@/lib/interpolate';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
@@ -163,6 +164,7 @@ export function CompanyDetailView({
 
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
+          <RecordTitle name={company.name} />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="company-detail-name">
             {company.name}
           </h1>

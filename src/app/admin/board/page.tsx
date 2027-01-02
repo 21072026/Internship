@@ -14,7 +14,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
-import { useIsNarrow } from '@/hooks/useIsNarrow';
+import { NARROW_SCREEN, useIsNarrow } from '@/hooks/useIsNarrow';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { BoardStageFilter } from '@/components/board/BoardStageFilter';
 import { BoardPhaseGroups } from '@/components/board/BoardPhaseGroups';
@@ -82,7 +82,7 @@ export default function AdminBoardPage() {
   const { show: showGate, dialog: gateDialog } = useStageGateDialog();
   const router = useRouter();
   const toast = useToast();
-  const narrow = useIsNarrow();
+  const narrow = useIsNarrow(NARROW_SCREEN);
   const [relations, setRelations] = useState<Relation[]>([]);
   // Work-in-progress limits (#1439). Was a hardcoded 8 here, which every column
   // of a large pipeline breached — so the limit is configuration now: the
@@ -439,7 +439,7 @@ export default function AdminBoardPage() {
         // Each stage its own color (src/lib/boardColumnTone.ts, #3661); the drop
         // target keeps it and gains a ring instead of turning blue.
         style={paintFor(status).style}
-        className={`flex-shrink-0 w-64 rounded-xl border p-3 transition-colors ${paintFor(status).className}${
+        className={`flex-shrink-0 w-64 rounded-xl border p-3 transition-colors print:w-[46%]${countFor(status) === 0 ? ' print:hidden' : ''} ${paintFor(status).className}${
           dragOver === status ? ' ring-2 ring-blue-500 ring-offset-1' : ''
         }`}
       >

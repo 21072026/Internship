@@ -15,7 +15,7 @@ import { useT } from '@/i18n/client';
 import { useHasCapability } from '@/lib/capabilitiesClient';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
-import { useIsNarrow } from '@/hooks/useIsNarrow';
+import { NARROW_SCREEN, useIsNarrow } from '@/hooks/useIsNarrow';
 import { BoardStageFilter } from '@/components/board/BoardStageFilter';
 import { BoardLegend, BoardLegendButton, useBoardLegend } from '@/components/board/BoardLegend';
 import { BoardPhaseGroups } from '@/components/board/BoardPhaseGroups';
@@ -148,7 +148,7 @@ export function MentorBoard({
   const { stages, descriptionOf, paintFor } = useBoardStages();
   const router = useRouter();
   const toast = useToast();
-  const narrow = useIsNarrow();
+  const narrow = useIsNarrow(NARROW_SCREEN);
   // "What do the badges mean?" (#3977) — a hook, so above every early return.
   const legend = useBoardLegend();
   const [relations, setRelations] = useState<Relation[]>([]);
@@ -701,7 +701,7 @@ export function MentorBoard({
                 <div
                   key={`run-${segment.keys[0]}`}
                   data-testid="board-empty-run"
-                  className="flex-shrink-0 w-9 flex flex-col gap-1"
+                  className="flex-shrink-0 w-9 flex flex-col gap-1 print:hidden"
                 >
                   {segment.keys.map((status) => (
                     <div
@@ -751,7 +751,7 @@ export function MentorBoard({
                 // Each stage its own color (src/lib/boardColumnTone.ts, #3661); the drop
                 // target keeps it and gains a ring instead of turning blue.
                 style={paintFor(status).style}
-                className={`flex-shrink-0 w-64 rounded-xl border p-3 transition-colors ${paintFor(status).className}${
+                className={`flex-shrink-0 w-64 rounded-xl border p-3 transition-colors print:w-[46%]${items.length === 0 ? ' print:hidden' : ''} ${paintFor(status).className}${
                   dragOver === status ? ' ring-2 ring-blue-500 ring-offset-1' : ''
                 }`}
               >

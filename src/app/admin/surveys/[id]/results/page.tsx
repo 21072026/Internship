@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -266,6 +267,7 @@ export default function SurveyResultsPage() {
       {data && (
         <>
           <div>
+            <RecordTitle name={data.survey.title} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words" data-testid="survey-title">{data.survey.title || s.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500">
               <Badge variant="purple">{(s as Record<string, string>)[`anonymity_${data.survey.anonymity}`]}</Badge>

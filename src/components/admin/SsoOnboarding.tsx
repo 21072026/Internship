@@ -132,7 +132,7 @@ export function SsoMetadataImport({ orgId, onApply }: { orgId: string; onApply: 
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-[220px]">
-          <Input label={o.ssoImportUrl} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://idp.example.com/metadata" data-testid="sso-metadata-url" />
+          <Input label={o.ssoImportUrl} inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://idp.example.com/metadata" data-testid="sso-metadata-url" />
         </div>
         <Button type="button" variant="outline" loading={busy} disabled={!url.trim()} onClick={() => read({ url })} data-testid="sso-metadata-fetch">
           {o.ssoImportRead}

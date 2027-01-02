@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -185,6 +186,7 @@ export default function MatchRoundBoardPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <RecordTitle name={round.name} />
           <h1 className="text-2xl font-bold" data-testid="round-title">{round.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-600">
             <Badge variant={STATUS_VARIANT[round.status]} data-testid="round-status">{L.statuses[round.status]}</Badge>
