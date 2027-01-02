@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The page for companies matches what a company can do.** `/for-companies` and the landing FAQ still said that we enter a company's open positions and that no link is sent before a candidate is in the panel; companies have created their own account and entered their own roles for a while. The match alert is described as it works (by skills), with the plan it belongs to.",
-  "notes": {
-    "en": ["The page for companies explains how to enter open positions yourself and which plan sends match alerts."],
-    "tr": ["Şirket sayfası pozisyonları kendinizin girebildiğini ve eşleşme uyarısının hangi pakette olduğunu anlatıyor."],
-    "de": ["Die Seite für Unternehmen erklärt, wie Sie offene Stellen selbst eintragen und zu welchem Plan die Treffer-Hinweise gehören."]
-  }
-}

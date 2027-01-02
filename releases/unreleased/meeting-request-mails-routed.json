@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Meeting request mails go through the notification router (#1711)** — the request and its answer honour the channel matrix and quiet hours, are sent once per request, keep a ledger row, and are dropped when quiet hours hold them past the meeting; a routed mail can now carry a small text attachment, which keeps the calendar file on the confirmation. The router lets a mail group switched on by hand (`email:<group>: true`) send although its older category switch is off, which is what the settings page shows. An in-app notification whose row could not be written is recorded `FAILED` in the ledger, not `SENT`."
-}

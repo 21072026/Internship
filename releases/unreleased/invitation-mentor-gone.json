@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**An invitation no longer pairs somebody with a mentor who has left** (#4789): registering through an invitation checks that the person it names is still active, not benched and still in the organisation. If not, nobody is connected and the admins get an in-app notice (`mentorship.autoLinkUnavailable`). `POST /api/mentorship` refuses a deactivated mentor (`invalid_mentor`), as the group, round and transfer routes already did. Pairings made by registration, by a mentor and by an approved request now get their seat rows at once.",
-  "notes": {
-    "en": ["If a mentor leaves before an invited person signs up, that person is no longer assigned to the closed account. Admins get a notice and can choose a new mentor."],
-    "tr": ["Davet ettiğin kişi kaydolmadan önce mentorunun hesabı kapatıldıysa, kişi artık kapalı hesaba bağlanmaz. Yöneticiler bildirim alır ve yeni bir mentor seçebilir."],
-    "de": ["Geht ein Mentor, bevor sich die eingeladene Person registriert, wird sie nicht mehr dem geschlossenen Konto zugeordnet. Admins erhalten einen Hinweis und können einen neuen Mentor wählen."]
-  }
-}

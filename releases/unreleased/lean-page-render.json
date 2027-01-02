@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A page render does each lookup once and sends no hidden 404 page** — the session's account row, the language, the vertical and the pipeline stages are read once per render (React `cache()`), which halves the queries of `/messages` and `/admin/board`; the root `not-found.tsx` is a lazily loaded client screen instead of a server tree inside every payload; the dictionary scope scan follows `const n = t.ns`, so a key that shares a namespace's name no longer ships that namespace (#4368).",
-  "notes": {
-    "en": ["Pages are smaller and load faster, which helps most on a phone connection."],
-    "tr": ["Sayfalar küçüldü ve daha hızlı yükleniyor; fark en çok mobil bağlantıda hissedilir."],
-    "de": ["Seiten sind kleiner und laden schneller, was vor allem unterwegs auffällt."]
-  }
-}

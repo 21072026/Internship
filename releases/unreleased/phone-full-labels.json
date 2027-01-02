@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Whole names on a phone**: the sentence of the cookie banner, the stage names on the admin dashboard and in the analytics, and the template descriptions wrap on a small screen instead of ending in \"…\", which a touch screen has no way to open.",
-  "notes": {
-    "en": ["On a phone, stage names, template descriptions and the cookie notice are shown in full."],
-    "tr": ["Telefonda aşama adları, şablon açıklamaları ve çerez metni artık kesilmeden görünüyor."],
-    "de": ["Auf dem Handy erscheinen Phasennamen, Vorlagenbeschreibungen und der Cookie-Hinweis vollständig."]
-  }
-}

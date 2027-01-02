@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**An employer asks for a plan where it meets the wall.** The upgrade prompt of a COMPANY account sends a request (`POST /api/company/plan-request`) that waits in `/admin/company-inquiries`, tied to the company, instead of pointing at the public pricing form. One open request per company, in-app notice to the org's admins, nothing is switched on by it. The recruiting benchmark uses the same prompt, the empty company overview links to the talent pool, and the talent pool tells a refused seat apart from a missing plan.",
-  "notes": {
-    "en": ["Companies can ask for a bigger plan right where a feature is locked. The request appears in your company enquiries."],
-    "tr": ["Firmalar, kilitli bir özelliğe geldiklerinde planı oradan isteyebiliyor. Talep, firma taleplerinde görünüyor."],
-    "de": ["Unternehmen können einen größeren Plan direkt an der gesperrten Funktion anfragen. Die Anfrage erscheint bei deinen Unternehmensanfragen."]
-  }
-}

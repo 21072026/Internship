@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **`mailparser` 3.15.14** (supersedes #4557). It now ships its HTML packages inside itself, with the fixed `domutils` 4.1.2, so 13 packages leave the production tree and the `domutils` override is gone. `npm audit`, the SBOM and the licence inventory do not see the bundled copies; `docs/security-exceptions.md` says where their versions are listed."
-}

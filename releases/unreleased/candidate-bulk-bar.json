@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The candidate list's bulk bar shows only what does something**: the active tab offers Deactivate, the archive Activate, and the archive no longer offers the next stage, a sign-in link, an e-mail, a to-do or a follow-up.",
-  "notes": {
-    "en": ["The candidate list's bulk actions now show only what applies to the open tab."],
-    "tr": ["Aday listesindeki toplu işlemler artık yalnız açık sekmede işe yarayanları gösterir."],
-    "de": ["Die Sammelaktionen der Kandidatenliste zeigen nur noch, was im offenen Reiter etwas bewirkt."]
-  }
-}

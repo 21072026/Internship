@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Administration screens word a refusal in the reader's language.** About 30 admin screens and dialogs printed the API's own English sentence (\"Cannot unlock another admin\", \"Validation failed\") whatever language the person had chosen. The routes now send a `code`, `adminFailure()` (`src/lib/adminFailure.ts`) words it from the new `adminErrors` namespace, and `e2e/localized-refusals.unit.spec.ts` covers the admin area too. The candidate list no longer reads as empty when loading it failed.",
-  "notes": {
-    "en": ["When an administration screen cannot do something, it now says why in your language."],
-    "tr": ["Yönetim ekranlarında bir işlem yapılamadığında nedeni artık kendi dilinde yazıyor."],
-    "de": ["Wenn auf einer Verwaltungsseite etwas nicht möglich ist, steht der Grund jetzt in deiner Sprache da."]
-  }
-}

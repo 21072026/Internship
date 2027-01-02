@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The invited address no longer lands under the invitee's typing** — on `/auth/register?token=…` the pre-filled address arrives a moment after the page; when the cursor was already in the e-mail field it joined what was being typed and the browser refused the form. It now waits until the field is left, and fills it only if it is still empty.",
-  "notes": {
-    "en": ["When you open an invitation and start typing your e-mail right away, the pre-filled address no longer gets mixed into it."],
-    "tr": ["Daveti açıp e-postanı hemen yazmaya başladığında, önceden doldurulan adres artık yazdığına karışmıyor."],
-    "de": ["Wenn du eine Einladung öffnest und sofort deine E-Mail-Adresse eintippst, vermischt sich die vorausgefüllte Adresse nicht mehr damit."]
-  }
-}

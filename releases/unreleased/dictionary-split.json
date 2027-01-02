@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The dictionary is one file per area and locale** (#4507). `src/i18n/dictionaries.ts` (45,270 lines) is now the import path only; the texts live in `src/i18n/messages/<locale>/<area>.ts`, 29 areas per locale, none over 1,000 lines. Every string, key and per-page dictionary scope is unchanged. `i18n:export` / `i18n:import`, the scope scan and the affected-spec picker read the new files, and `scripts/test/dictionary-structure.test.mjs` refuses a namespace in two areas or an area file nothing imports."
-}

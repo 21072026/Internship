@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Detail pages fit a phone in German.** On the mentor's mentee page the \"KI-Zusammenfassung\" label stood outside its button and the log's heading ran into \"Protokoll hinzufügen\". The character counter of a text field sits inside the field again instead of on its border (`Textarea`; a margin goes to `wrapperClassName`). The company's candidate page no longer ends a card with a line and nothing below it.",
-  "notes": {
-    "en": ["On a phone, buttons and headings on a mentee's page no longer run into each other."],
-    "tr": ["Telefonda mentee sayfasındaki düğme ve başlıklar artık birbirine girmiyor."],
-    "de": ["Auf dem Telefon laufen Knöpfe und Überschriften auf der Seite eines Mentees nicht mehr ineinander."]
-  }
-}

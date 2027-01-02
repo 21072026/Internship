@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**A partner's debt from refunds can be asked back** (#3475, part 2): on the affiliate Payouts tab an admin requests a transfer (`AffiliateRepaymentRequest`; the e-mail, category `affiliate-repayment`, is previewed before it is sent), records it when it arrives (`AffiliateRepayment`, in part or in full) or closes the debt as uncollectable with an audited reason. An ended partnership opens the request by itself, without a mail. Requests past their day show on the overview. New tables only; `src/lib/affiliateDebtLedger.ts` is the one place that settles debt.",
-  "notes": {
-    "en": ["Affiliate: if a partner owes commission for refunded payments and no payout will follow, ask for a transfer back. You see the e-mail before it is sent, record the money when it arrives, or close the debt as uncollectable."],
-    "tr": ["Affiliate: partnerin iade edilen ödemeler için borcu varsa ve yeni ödeme olmayacaksa geri havale isteyebilirsiniz. E-postayı gönderilmeden önce görür, para gelince kaydeder ya da borcu tahsil edilemez olarak kapatırsınız."],
-    "de": ["Affiliate: Schuldet ein Partner Provision für erstattete Zahlungen und folgt keine Auszahlung mehr, können Sie eine Rücküberweisung anfordern. Sie sehen die E-Mail vor dem Senden, erfassen den Eingang oder schließen die Schuld als uneinbringlich."]
-  }
-}

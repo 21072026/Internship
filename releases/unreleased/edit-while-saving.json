@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Editors no longer drop what is typed while a save runs** (#4715) — the stage editor, form builder, post campaign settings, offer letter and notification templates, evaluation framework, stage waiting times, affiliate price list and mentor screening policy fill their fields from the server after a save. The fields are now closed until that is done. Saving one evaluation list also keeps the unsaved edits of the other.",
-  "notes": {
-    "en": ["Editors no longer lose text you type while a save is still running, and saving one evaluation list keeps your unsaved changes in the other."],
-    "tr": ["Düzenleme ekranları kayıt sürerken yazdığınız metni artık kaybetmiyor. Bir değerlendirme listesini kaydetmek, diğerindeki kaydedilmemiş değişiklikleri silmiyor."],
-    "de": ["Beim Bearbeiten geht kein Text mehr verloren, der während des Speicherns eingegeben wird. Wird eine Bewertungsliste gespeichert, bleiben ungespeicherte Änderungen in der anderen erhalten."]
-  }
-}

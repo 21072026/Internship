@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Removed the unused `node-cron` dependency (and with it `uuid` 8, an open moderate advisory). Schedules have run through the job queue since #1677."
-}

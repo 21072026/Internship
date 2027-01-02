@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Columns of the company table**: `/admin/companies` has the same column picker as the candidate list (`useListColumns('companies', …)`), with contact person, phone and date added as new columns. A `<MoreMenu>` inside a table that scrolls sideways now floats over the page instead of being cut off.",
-  "notes": {
-    "en": ["Choose which columns the company table shows, among them contact person, phone and date added."],
-    "tr": ["Şirket tablosunda hangi sütunların görüneceğini sen seç; muhatap, telefon ve eklenme tarihi de var."],
-    "de": ["Wähle, welche Spalten die Unternehmenstabelle zeigt, darunter Ansprechperson, Telefon und Hinzugefügt."]
-  }
-}

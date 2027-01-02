@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Scheduling an interview takes everything the route already accepted**: length, meeting link (refused links say why, and a programme that requires an external link no longer hits a dead end) and the colleagues who score it, which convenes the panel with the meeting. The scheduled card links to the scorecards. On `/interviews` the new-panel form waits behind a button, the candidate field is searchable, and one `<ColleagueChecklist>` lists the colleagues in all three forms. It offers, and the routes accept, only people who can score: a read-only administrator on a panel kept it waiting for ever.",
-  "notes": {
-    "en": ["When you schedule an interview you can now set its length, add a meeting link and choose who scores it.", "Interview panels: the list comes first, and you can search for people in the new-panel form."],
-    "tr": ["Mülakata saat verirken artık süresini, toplantı bağlantısını ve kimin puanlayacağını da seçebilirsin.", "Mülakat panellerinde önce liste geliyor, yeni panel formunda kişileri arayabilirsin."],
-    "de": ["Wenn du ein Gespräch planst, kannst du jetzt auch die Dauer, einen Meeting-Link und die bewertenden Personen festlegen.", "Gesprächspanels: Die Liste steht jetzt vorn, und im Formular für ein neues Panel kannst du nach Personen suchen."]
-  }
-}

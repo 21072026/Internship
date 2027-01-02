@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**To-dos about a company**: the admin company page lists what is to be done about the company and by whom (`ProjectTask.companyId`, `<CompanyTodosCard>`, `GET/POST /api/todos` with `companyId`). The rows are ordinary to-dos: they stand on their person's list with the company's name and `reminders.todosDue` rings the bell on the morning a to-do is due (any to-do, one line per person, no mail). A company merge moves them, and they count as open work that stays with a switched-off account. The admin dashboard shows the viewer's own to-dos that are due.",
-  "notes": {
-    "en": ["Plan what is to be done about a company on its page, give it to a colleague and set a date. Your own to-dos that are due show on the dashboard, and the bell tells you on the day."],
-    "tr": ["Bir şirketle ilgili yapılacak işi şirketin sayfasında yaz, bir iş arkadaşına ver ve tarih koy. Günü gelen kendi yapılacakların yönetim panosunda görünür, günü gelince zil haber verir."],
-    "de": ["Halte auf der Seite eines Unternehmens fest, was zu tun ist, gib es jemandem aus dem Team und setze ein Datum. Deine fälligen Aufgaben stehen auch auf dem Dashboard, und am Tag selbst meldet sich die Glocke."]
-  }
-}

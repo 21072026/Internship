@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **The public demo opens as a company too.** `/demo` and the demo sign-in offer a fourth role, the company login the seed already created. A refused action in the demo answers `code: 'demo_blocked'`, so the screen says it is switched off in the shared demo instead of naming a missing permission. Files are refused on every route that can take one: company logos, follow-up images and the affiliate uploads by path, messages, support, announcements and newsletters through `demoFileRefusal()` (their text still goes through). `check:demo-blocklist` now fails on a route that reads a form and does neither.",
-  "notes": {
-    "en": ["The live demo can now be tried as a company: open roles, shortlist, interviews and offers.", "An action that is switched off in the demo now says so."],
-    "tr": ["Canlı demo artık firma olarak da denenebilir: açık ilanlar, kısa liste, görüşmeler ve teklifler.", "Demoda kapalı olan bir işlem artık bunu açıkça söylüyor."],
-    "de": ["Die Live-Demo lässt sich jetzt auch als Unternehmen ausprobieren: offene Stellen, Shortlist, Gespräche und Angebote.", "Was in der Demo abgeschaltet ist, sagt das jetzt auch."]
-  }
-}

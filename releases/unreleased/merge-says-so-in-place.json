@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Merging duplicates**: the result is a toast, seen wherever in the queue the pair was, instead of a box above the first one.",
-  "notes": {
-    "en": ["After merging two duplicate records, the confirmation now appears where you are on the page."],
-    "tr": ["İki yinelenen kaydı birleştirdikten sonra onay artık sayfada bulunduğun yerde görünüyor."],
-    "de": ["Nach dem Zusammenführen zweier Dubletten erscheint die Bestätigung jetzt dort, wo du gerade bist."]
-  }
-}

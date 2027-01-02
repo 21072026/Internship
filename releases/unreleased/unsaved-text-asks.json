@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Eight more editors ask before unsaved work is lost:** profile, company, project, evaluation, weekly report, e-mail to mentees, message templates and the offer letter. The offer letter and the notification templates also ask when another language or event would replace the typed text. Several editors on one page ask once.",
-  "notes": {
-    "en": ["Leaving a page with unsaved changes now asks first on more pages: your profile, companies, projects, evaluations, weekly reports, e-mails and templates."],
-    "tr": ["Kaydedilmemiş değişiklikle sayfadan ayrılırken artık daha çok yerde soruluyor: profilin, şirketler, projeler, değerlendirmeler, haftalık raporlar, e-postalar ve şablonlar."],
-    "de": ["Beim Verlassen mit ungespeicherten Änderungen wird jetzt an mehr Stellen nachgefragt: Profil, Unternehmen, Projekte, Bewertungen, Wochenberichte, E-Mails und Vorlagen."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Dashboard launch checklist (`OnboardingChecklist`, all roles): only the open steps are listed, the completed ones sit behind one toggle, so the dashboard's own numbers are back above the fold. `/admin/users`: rows without a selection box keep its width and mentee names look like the links they are. `/admin/sources`: the list comes before the two create forms.",
-  "notes": {
-    "en": ["The \"Get started\" list on the dashboard shows only what is left to do; completed steps are one click away.", "The source list now comes first on its page, and names line up in the user list."],
-    "tr": ["Paneldeki “Başlayalım” listesi yalnızca kalan adımları gösteriyor; tamamlananlar tek tıkla açılıyor.", "Kaynaklar sayfasında artık önce liste geliyor, kullanıcı listesinde isimler aynı hizada."],
-    "de": ["Die Liste „Loslegen“ auf der Startseite zeigt nur noch offene Schritte; erledigte lassen sich mit einem Klick einblenden.", "Auf der Seite der Quellen steht die Liste jetzt zuerst, und in der Benutzerliste sind die Namen bündig."]
-  }
-}

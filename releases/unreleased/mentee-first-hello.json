@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**A mentee with a mentor starts by saying hello.** The first-run checklist of a mentee with an active mentorship begins with a message to the mentor, ticked off by the mentee's first message. On `/portal/journey` the mentor's open steps are a list of their own instead of \"Now\".",
-  "notes": {
-    "en": ["Mentees with a mentor find \"Say hello to your mentor\" as the first step on their dashboard.", "On My journey, what your mentor does next is now separate from what is up to you."],
-    "tr": ["Mentoru olan mentee'ler panolarında ilk adım olarak \"Mentoruna merhaba de\" görüyor.", "Sürecim sayfasında mentorunun yapacakları artık senin yapacaklarından ayrı duruyor."],
-    "de": ["Mentees mit einer Mentorin oder einem Mentor sehen auf dem Dashboard als ersten Schritt, Hallo zu sagen.", "Auf der Seite Mein Weg stehen die nächsten Schritte der Mentorin oder des Mentors jetzt getrennt von deinen."]
-  }
-}

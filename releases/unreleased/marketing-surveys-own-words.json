@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Surveys, push and chat speak the organization's own product (#4624).** A survey made from a built-in instrument was written from the base dictionary, so a MARKETING organization asked its customers about \"this program\"; the push and chat adapters did the same with the notification sentence. `renderSurveyTemplate()` and `surveyInputFromTemplate()` now take the organization's dictionaries (`orgSurveyTexts()`), `listSurveyTemplates(capabilities)` leaves out the destination and end-of-pairing instruments without `mentorship`, and both adapters render from `emailDictionary(locale, orgId)`. New MARKETING copy for the survey mails, the dashboard's stage note, admin tiers and a few refusals. The nightly health digest is no longer mailed to an organization whose product has no health screen.",
-  "notes": {
-    "en": ["Sales organizations: surveys, push and chat messages now talk about leads and working together, not about a programme.", "Sales organizations: surveys that only make sense for a mentoring programme are no longer offered."],
-    "tr": ["Satış kurumları: anketler, push ve chat bildirimleri artık programdan değil, müşteri adaylarından ve birlikte çalışmaktan söz ediyor.", "Satış kurumları: yalnızca mentorluk programında anlamlı olan anketler artık sunulmuyor."],
-    "de": ["Vertriebsorganisationen: Umfragen, Push- und Chat-Nachrichten sprechen jetzt von Leads und Zusammenarbeit statt von einem Programm.", "Vertriebsorganisationen: Umfragen, die nur in einem Mentoring-Programm Sinn ergeben, werden nicht mehr angeboten."]
-  }
-}

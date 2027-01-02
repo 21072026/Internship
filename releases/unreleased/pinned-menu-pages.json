@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "The admin menu has pinned pages: the row of the page on screen carries a pin, and up to eight pinned pages stand at the top of the menu, also those that are a tab of another page. Kept per browser, like the closed groups.",
-  "notes": {
-    "en": ["Pin the admin pages you use most: the pin next to the current page keeps it at the top of the menu."],
-    "tr": ["Sık kullandığın yönetim sayfalarını sabitle: açık sayfanın yanındaki iğne, sayfayı menünün en üstünde tutar."],
-    "de": ["Hefte die Admin-Seiten an, die du oft brauchst: Die Nadel neben der offenen Seite hält sie oben im Menü."]
-  }
-}

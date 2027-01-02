@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**The admin dashboard counts three more queues**: mentorship requests, documents to review and projects with join requests. Each number opens the list it counts.",
-  "notes": {
-    "en": ["Your dashboard now counts mentorship requests, documents waiting on you and projects with join requests."],
-    "tr": ["Panelin artık mentorluk taleplerini, senin kararını bekleyen belgeleri ve katılma talebi bekleyen projeleri sayıyor."],
-    "de": ["Dein Dashboard zählt jetzt auch Mentoring-Anfragen, Dokumente, die auf dich warten, und Projekte mit Beitrittsanfragen."]
-  }
-}

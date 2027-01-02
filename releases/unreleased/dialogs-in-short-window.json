@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A dialog or the phone menu in a short window can be scrolled to its end.** On a phone held sideways, or on a laptop at 200 % zoom, dialogs such as \"Assign mentorship\" were centred and cut at both ends with nothing to scroll. One rule in `globals.css` lets every centred dialog scroll inside itself when the window is lower than 640 px; a dialog's own height and overflow classes still win. The public site's phone menu scrolls the same way: it hangs from a sticky header, so its last entry (\"Register\") was cut off in a low window.",
-  "notes": {
-    "en": ["Dialogs can now be scrolled when the window is low, for example on a phone held sideways or when the page is zoomed in. The Save button is always reachable."],
-    "tr": ["Pencereler artık yüksekliğin az olduğu durumlarda, örneğin yatay tutulan telefonda veya yakınlaştırılmış sayfada kaydırılabiliyor. Kaydet düğmesine her zaman ulaşılıyor."],
-    "de": ["Dialoge lassen sich jetzt auch bei geringer Höhe scrollen, zum Beispiel auf einem quer gehaltenen Handy oder bei vergrößerter Seite. „Speichern“ ist immer erreichbar."]
-  }
-}

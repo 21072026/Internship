@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**One pager under every paged admin list** (#4860): people, users, companies, mentorships, activity, audit log, response times, safeguarding, relationship health, offers and open positions share `<ListPager>`. It names the rows shown and the total, jumps to a page from three pages on, and brings the start of the list back into view. Eleven hand-written copies are gone.",
-  "notes": {
-    "en": ["Long lists in the admin area say which rows you see, let you jump to a page, and start from the top when you turn one."],
-    "tr": ["Yönetimdeki uzun listeler hangi satırları gördüğünü söylüyor, istediğin sayfaya atlatıyor ve sayfa değişince baştan başlıyor."],
-    "de": ["Lange Listen in der Verwaltung zeigen, welche Zeilen du siehst, springen zu einer Seite und beginnen beim Blättern wieder oben."]
-  }
-}

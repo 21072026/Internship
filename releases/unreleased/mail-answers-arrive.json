@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **An answer to one of our mails reaches somebody.** Invitations, sign-in links, reminders and every other mail without its own Reply-To now name the organization's support address (`orgSupportEmail()`, set in `prepareEmail()`). Until now an answer went to the sending mailbox, where nobody in the organization saw it. Mail one person wrote to another keeps its thread address and never falls back to the support desk. Without a support address nothing changes.",
-  "notes": {
-    "en": ["If someone answers an invitation or a reminder, the answer now arrives at your organization's support address."],
-    "tr": ["Biri davet veya hatırlatma mailini yanıtladığında yanıt artık kurumunun destek adresine geliyor."],
-    "de": ["Antwortet jemand auf eine Einladung oder Erinnerung, kommt die Antwort jetzt bei der Support-Adresse deiner Organisation an."]
-  }
-}

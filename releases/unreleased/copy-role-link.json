@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A company copies the link of a public role from its list**: `/company/requisitions` has \"Copy link\" beside \"Public page\". Where the organization has a proven domain of its own, the company and its candidates now get links to the employer pages on that domain; signed in on our host they were offered none.",
-  "notes": {
-    "en": ["Companies can copy the link of a public role straight from their list of roles and share it anywhere."],
-    "tr": ["Firmalar herkese açık bir ilanın linkini doğrudan ilan listesinden kopyalayıp istedikleri yerde paylaşabiliyor."],
-    "de": ["Unternehmen kopieren den Link einer öffentlichen Stelle jetzt direkt aus ihrer Stellenliste und können ihn überall teilen."]
-  }
-}

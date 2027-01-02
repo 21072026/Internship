@@ -1,4 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **The marketing product can have a live demo of its own.** The demo container serves it on a second hostname (`MARKETING_HOSTS` in `demo.env`): `/demo` offers the seeded administrator, sales rep and partner, and its forms lead to `MARKETING_SITE_URL`. The marketing site links to it where `MARKETING_DEMO_URL` is set; unset, which is the default, nothing changes. Steps in `docs/DEMO.md`."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Signed-in pages cost less than half the server CPU** — Prisma 5 rebuilds the field map of a model on every read of `prisma.<model>.findUnique` / `create` / `update` …, quadratic in the field count (~0.8 ms for `User`). `src/lib/prismaDelegates.ts` pins each operation once per client (#4310).",
-  "notes": {
-    "en": ["Pages open noticeably faster when many people are signed in at the same time."],
-    "tr": ["Aynı anda çok kişi çalışırken sayfalar belirgin şekilde daha hızlı açılıyor."],
-    "de": ["Seiten öffnen sich spürbar schneller, wenn viele gleichzeitig angemeldet sind."]
-  }
-}

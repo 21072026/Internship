@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Four pages no longer download the whole dictionary** (#4504). `/u/[token]`, `/admin/email`, `/mentor/email` and `/admin/analytics/outcomes` imported `src/i18n/dictionaries.ts` in client code, which put every text of all three languages (2.5 MB of JavaScript) into their bundle. Their server pages now pass only the texts they print, and the unsubscribe page shows a reader the wording of the product they are on. `scripts/test/client-dictionary.test.mjs` fails when a client file reaches the dictionary again.",
-  "notes": {
-    "en": ["The unsubscribe page, the e-mail composer and the outcomes report open much faster."],
-    "tr": ["Abonelikten çıkma sayfası, e-posta yazma ekranı ve sonuç raporu çok daha hızlı açılıyor."],
-    "de": ["Die Abmeldeseite, das Schreiben von E-Mails und der Ergebnisbericht öffnen deutlich schneller."]
-  }
-}

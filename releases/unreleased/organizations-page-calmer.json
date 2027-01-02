@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Organizations page:** a plan change asks first (it takes effect at once). \"New organization\" opens the guided setup from the top of the page and the short form waits behind its own button. The product column and choice appear only where there is more than one product, a tenant administrator reads the plan as text and has no one-entry organization picker, and the open settings tab is kept in the address.",
-  "notes": {
-    "en": ["The Organizations page asks before a plan is changed, and its settings tab stays open after a reload."],
-    "tr": ["Kurumlar sayfası plan değişmeden önce onay ister, açık olan ayar sekmesi yenilemeden sonra da açık kalır."],
-    "de": ["Die Seite Organisationen fragt nach, bevor ein Plan geändert wird, und der geöffnete Einstellungs-Tab bleibt nach dem Neuladen offen."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The trust page names every service data can go to, and public pages keep one form of address** (#4537, #4538). `/trust` still named a retired hosting panel, denied any copy of the data outside the server and said that nothing filters by organization. It now lists the six services that were missing (off-site backups, Microsoft 365, Slack and Teams, Expo push, Have I Been Pwned, an external error tracker) and describes tenant separation as it is. `scripts/test/trust-register.test.mjs` compares the register with `.env.example`. The Turkish and German feature catalogue, terms, imprint and accessibility pages use siz / Sie throughout, which `i18n-glossary.test.mjs` now checks. A MARKETING organization's lead list no longer offers a graduation-year filter.",
-  "notes": {
-    "en": ["The trust page now lists every outside service that can receive data and describes hosting, backups and the separation of organizations as they are today."],
-    "tr": ["Güven sayfası artık veri alabilecek bütün dış hizmetleri listeliyor; barındırma, yedekler ve kurumların birbirinden ayrılması bugünkü hâliyle anlatılıyor."],
-    "de": ["Die Trust-Seite nennt jetzt jeden externen Dienst, der Daten erhalten kann, und beschreibt Hosting, Backups und die Trennung der Organisationen auf aktuellem Stand."]
-  }
-}

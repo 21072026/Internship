@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "A project lead can open the assigned goals of a project, see who has which (and whose account is off) and put an unfinished one back among the open goals. The video allowance on the integrations page names its month.",
-  "notes": {
-    "en": ["As a project lead you can see which goal is with whom and put an unfinished one back for the team."],
-    "tr": ["Proje sorumlusu olarak hangi hedefin kimde olduğunu görebilir, bitmemiş bir hedefi yeniden ekibe açabilirsin."],
-    "de": ["Wenn du ein Projekt leitest, siehst du, welches Ziel bei wem liegt, und kannst ein offenes Ziel wieder für das Team freigeben."]
-  }
-}

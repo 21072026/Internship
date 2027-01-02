@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Eight public routes answer a malformed body with 400 instead of 500**: forgot, magic-link, reset, verify-email (+ resend), rsvp, apply and re-engagement/leave. A bot's garbage or a request cut off on the way was recorded as an error of ours."
-}

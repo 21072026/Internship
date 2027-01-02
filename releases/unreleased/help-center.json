@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **In-app help** — `/help`, in the account menu of every shell: the guide of the reader's own role and vertical, a searchable FAQ and the part all roles share. First guide: the sales rep. Registry `src/lib/helpGuides.ts`, body shared with the two affiliate guides (`src/components/guide/GuideBody.tsx`); a unit test fails when a guide links to a screen that no longer exists (#4287).",
-  "notes": {
-    "en": ["There is now a help page, in the menu under your name. For sales it explains the whole way from a new lead to a won deal, with a search over common questions."],
-    "tr": ["Artık bir yardım sayfası var; adının altındaki menüden açılır. Satış için yeni lead'den kazanılan anlaşmaya kadar bütün yolu anlatır, sık sorulan sorularda arama yapabilirsin."],
-    "de": ["Es gibt jetzt eine Hilfeseite im Menü unter deinem Namen. Für den Vertrieb erklärt sie den ganzen Weg vom neuen Lead bis zum gewonnenen Deal, mit einer Suche in häufigen Fragen."]
-  }
-}

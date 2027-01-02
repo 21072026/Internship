@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **First visit to the project pages** (#4663). `/portal/projects` keeps its title, subtitle and a link to the public showcase while the contributor terms are still open, and the gate says what lies behind it. The public `/projects` list tells a signed-out visitor how to join (`JoinHint`), no longer sends somebody without an account to \"your mentor\", and tells a mentee or mentor to open a project to ask. `/llms.txt` labels nested pages `Solutions: job placement` instead of `Solutions/job placement`.",
-  "notes": {
-    "en": ["The project pages now say what you can do there, before you accept the contributor terms and before you have an account."],
-    "tr": ["Proje sayfaları, katkı şartlarını kabul etmeden ve hesap açmadan önce de orada ne yapabileceğini söylüyor."],
-    "de": ["Die Projektseiten sagen jetzt, was du dort tun kannst, auch bevor du die Beitragsbedingungen akzeptierst oder ein Konto hast."]
-  }
-}

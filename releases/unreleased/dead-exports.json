@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Dead code removed** — 59 exported helpers and constants under `src/` that no route, component, script or test referenced, and `src/lib/reducedMotion.ts`, a second copy of `src/lib/motion.ts`. No behaviour change."
-}

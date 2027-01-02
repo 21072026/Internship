@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **An `Idempotency-Key` no longer stays locked when a deploy cuts its request off** (#4315). A retry of the same request takes an unanswered claim over after 10 minutes instead of getting `idempotency_in_progress` for a day, and failing to store the replay no longer turns a finished write into a 500."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A connector can see its own webhook deliveries** (#4304). `GET /api/v1/hooks/{id}` and `GET /api/v1/hooks/{id}/deliveries`; `active` is false once a subscription was switched off after repeated failures, with `disabledAt` and `disabledReason`. Delivery honours a receiver's `Retry-After`, the log names the reason behind `fetch failed` and its real duration, and an attempt cut off by a restart no longer stays pending.",
-  "notes": {
-    "en": ["Webhook subscriptions made through the API now show whether they still receive events, why they were switched off, and their last delivery attempts."],
-    "tr": ["API üzerinden açılan webhook abonelikleri artık olay almaya devam edip etmediğini, neden kapatıldığını ve son teslim denemelerini gösteriyor."],
-    "de": ["Über die API angelegte Webhook-Abonnements zeigen jetzt, ob sie noch Ereignisse empfangen, warum sie abgeschaltet wurden und ihre letzten Zustellversuche."]
-  }
-}

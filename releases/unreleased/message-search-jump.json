@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A message search result opens at the message** — the thread scrolled one animation frame after the state update, which on a busy device came before React had drawn the page that holds the message, so the thread stayed at its newest line. `MessageThreadView` now scrolls in an effect, and at once: a smooth scroll passed the top on its way and loaded another page.",
-  "notes": {
-    "en": ["Opening a message from the search now always takes you to that message, also in long conversations."],
-    "tr": ["Aramadan açtığınız mesaj artık uzun konuşmalarda da her zaman ekrana geliyor."],
-    "de": ["Eine Nachricht aus der Suche wird jetzt auch in langen Unterhaltungen immer direkt angezeigt."]
-  }
-}

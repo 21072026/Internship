@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Shared code for the last copied route checks** — the two admin CSV imports for existing people (`runCsvImportRoute()`), the single and batch account-event routes (`openEventSource()`), the edit and delete handlers of interactions, relation notes and agenda lines, the two permission guards in `authz.ts`, the versioned legal texts (`pickActiveText()`) and the notification mail's result handling each have one implementation; 40 unused exports and the last untyped Prisma access are gone. No behaviour change."
-}

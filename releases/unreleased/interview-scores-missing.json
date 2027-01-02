@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**An interview nobody scored shows up, and the interviewers can be reminded.** The hiring desk has a queue for panels whose interview is more than a day ago with a scorecard missing (`panelsMissingScores()`, also `/interviews?status=SCORES_MISSING`), and the panel page a button that asks those interviewers, once a day at most (`POST /api/interview-panels/[id]/remind`); the notice never names the candidate, so blind review holds. Until now closing the panel without them was the only way on. The panel page also stops offering close, edit, reopen and the decision to a read-only administrator, whose click was refused.",
-  "notes": {
-    "en": ["The hiring desk lists interviews with a score missing, and you can remind the interviewers."],
-    "tr": ["İşe alım masası puanı eksik mülakatları listeler, görüşmecilere hatırlatma gönderebilirsin."],
-    "de": ["Die Einstellungsübersicht zeigt Gespräche mit fehlender Bewertung, und du kannst die Interviewer erinnern."]
-  }
-}

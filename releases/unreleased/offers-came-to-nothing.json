@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The hiring desk lists the candidates whose offer came to nothing.** After an offer was declined, lapsed or withdrawn, the application stayed open and only surfaced two weeks later among the stalled ones, without a word about the offer. The new queue `offersEnded` (`applicationsWithEndedOffer()`, `src/lib/endedOffers.ts`) names the offer and how it ended, until a new offer is drafted or the application moves. It counts in the menu badge.",
-  "notes": {
-    "en": ["The hiring desk shows candidates whose offer was declined, expired or withdrawn, so you can make a new offer or close the application."],
-    "tr": ["İşe alım masası, teklifi reddedilen, süresi dolan ya da geri çekilen adayları gösterir; yeni teklif yapabilir ya da başvuruyu kapatabilirsin."],
-    "de": ["Der Recruiting-Schreibtisch zeigt Kandidaten, deren Angebot abgelehnt wurde, abgelaufen ist oder zurückgezogen wurde. Du kannst ein neues Angebot machen oder die Bewerbung abschließen."]
-  }
-}

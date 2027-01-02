@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **An organization's long name stays inside the sidebar.** The wordmark's name had no width limit in the desktop sidebar and the phone drawer, so one long word (`Berufsbildungszentrum …`) ran over the BETA badge and the page beside it. It now breaks inside the sidebar; next to a wide uploaded logo it moves below the logo once too little room is left. The project page's header keeps it on one line.",
-  "notes": {
-    "en": ["A long organization name no longer runs out of the menu over the page."],
-    "tr": ["Uzun kurum adı artık menüden taşıp sayfanın üstüne binmiyor."],
-    "de": ["Ein langer Name deiner Organisation läuft nicht mehr aus dem Menü über die Seite."]
-  }
-}

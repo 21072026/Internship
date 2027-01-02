@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The mentor's first-week list leaves out people who have finished or left.** It asked only when the pair was created, and a list brought in from elsewhere creates every pair today, so a mentor was told to say hello to people already hired. A pair whose stage is in the result phase or off the path is skipped, custom stages included. **The personal invite link opens on the host the member is on** (`requestOrigin()`), not on the configured address: the public demo showed one that had gone stale.",
-  "notes": {
-    "en": ["Mentors: the first-week checklist no longer appears for people who have already finished the internship or been hired."],
-    "tr": ["Mentorlar: ilk hafta listesi, stajını bitirmiş veya işe alınmış kişiler için artık çıkmıyor."],
-    "de": ["Mentoren: Die Liste für die erste Woche erscheint nicht mehr bei Personen, die das Praktikum schon abgeschlossen haben oder eingestellt sind."]
-  }
-}

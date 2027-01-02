@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **An old or cut link and a mistyped year no longer end in a server error** (#4954): every list route reads its page through `pageNumber()` and its days through `isDay()` (`src/lib/listUrlState.ts`), `/api/mentorship` refuses an unknown `status`, and the date fields of goals, tasks, projects, offers, positions, mentorships, availability and interactions share `dateText`/`dayText` (`src/lib/dateInput.ts`). `DateFieldGuard` gives every date field a four-digit year. Two first requests that seed an organization's skill vocabulary at once no longer fail on the deadlock.",
-  "notes": {
-    "en": ["Date fields accept a year of four digits only, so a slip like 20266 can no longer happen, and an old or incomplete link to a list opens the list instead of an error."],
-    "tr": ["Tarih alanları artık yalnızca dört haneli yıl alıyor, 20266 gibi bir kayma olmuyor; eski ya da eksik bir liste bağlantısı da hata yerine listeyi açıyor."],
-    "de": ["Datumsfelder nehmen nur noch vierstellige Jahre an, ein Vertipper wie 20266 ist nicht mehr möglich, und ein alter oder unvollständiger Link auf eine Liste öffnet die Liste statt eines Fehlers."]
-  }
-}

@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**One template list behind three admin screens** — goal templates, message templates and session guides share `useTemplatePool()` and `<TemplateList>` (`src/components/admin/TemplatePool.tsx`): reading and writing the pool, search with its spoken result count, editing in place and the delete question. The document-requirement route uses `isUniqueViolation()`. No behaviour change."
-}

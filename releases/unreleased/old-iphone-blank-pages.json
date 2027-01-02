@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Every page opens again on an iPhone with iOS 16.3 or older** — a lookbehind in the feedback button's masking rule, part of the root layout's bundle since 2026-11-26, cannot be read by Safari before 16.4: the bundle died and the page was blank. The rule and the terminology preview do without one, and `scripts/test/old-safari-regex.test.mjs` fails on the next one.",
-  "notes": {
-    "en": ["The app opens again on iPhones and iPads with iOS 16.3 or older, where pages had stayed blank."],
-    "tr": ["Uygulama, sayfaların boş kaldığı iOS 16.3 ve daha eski iPhone ve iPad'lerde yeniden açılıyor."],
-    "de": ["Auf iPhones und iPads mit iOS 16.3 oder älter öffnet sich die Anwendung wieder. Dort waren die Seiten leer geblieben."]
-  }
-}

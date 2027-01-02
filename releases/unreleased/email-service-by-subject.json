@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The mail service is split by subject** (#4491). `src/services/emailService.ts` (7,400 lines) is now a door that re-exports 14 files under `src/services/email/`: transport, links, layout, unsubscribe, send, the mails and the scheduled sweeps. No mail, schedule or import path changes. `check:tenant-queries` no longer takes an imported helper near the top of a file for a tenant filter; the two sites it had hidden were reviewed and are scoped by their callers."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Sales report** — `/sales/reports` (MARKETING only): won, lost, win rate, median and average time to win, loss reasons with their share, stage conversion of the leads that arrived in the period, per-person figures for whoever may read them, the records behind every won/lost/reason figure and a CSV of them. Rules in `src/lib/salesOutcomeRule.ts` (the same wins and losses as the team page, unit-tested against it), queries in `src/lib/salesOutcomes.ts` (#4273).",
-  "notes": {
-    "en": ["Sales report: see what was won and lost in a month, quarter or year, why deals were lost, how long winning takes and how far new leads get. Open the records behind a figure or download them as CSV."],
-    "tr": ["Satış raporu: bir ay, çeyrek ya da yılda neler kazanıldı ve kaybedildi, satışlar neden kaybedildi, kazanmak ne kadar sürdü ve yeni lead’ler nereye kadar geldi. Sayının arkasındaki kayıtları açın ya da CSV olarak indirin."],
-    "de": ["Vertriebsbericht: Was in einem Monat, Quartal oder Jahr gewonnen und verloren wurde, warum Abschlüsse verloren gingen, wie lange ein Gewinn dauert und wie weit neue Leads kommen. Öffnen Sie die Datensätze hinter einer Zahl oder laden Sie sie als CSV herunter."]
-  }
-}

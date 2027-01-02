@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Sales team page** — \"Open\" per person no longer counts won and lost records (it now matches the rep's own dashboard and lead list), an open stage links to its leads, and won/lost of the week and month link to the same records in the sales report (`src/lib/salesTeam.ts`). The analytics pipeline bars open the candidate list on that stage, and the dashboard bars and that list count a handed-over record once, at the stage it is at now.",
-  "notes": {
-    "en": ["Team page: “Open” no longer includes won and lost records, and the stage, won and lost figures open the records behind them.", "Analytics: a click on a pipeline bar opens the people in that stage."],
-    "tr": ["Ekip sayfası: “Açık” sayısına kazanılan ve kaybedilen kayıtlar artık dahil değil; aşama, kazanılan ve kaybedilen sayıları arkasındaki kayıtları açıyor.", "Analitik: pipeline çubuğuna tıklayınca o aşamadaki kişiler açılıyor."],
-    "de": ["Teamseite: „Offen“ enthält keine gewonnenen und verlorenen Datensätze mehr, und die Zahlen zu Phasen, Gewinnen und Verlusten öffnen die Datensätze dahinter.", "Analytics: Ein Klick auf einen Pipeline-Balken öffnet die Personen in dieser Phase."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Operation ids, tags and `webhooks` in the public OpenAPI document** (#4320). A generated client gets stable method names, the outgoing events are standard OpenAPI 3.1 webhooks next to `x-webhooks`, and the spec says what `updatedSince` does not report.",
-  "notes": {
-    "en": ["The developer page explains how webhook deliveries are retried and when a subscription is switched off, and the OpenAPI document now works better with client generators."],
-    "tr": ["Geliştirici sayfası webhook teslimlerinin nasıl yeniden denendiğini ve aboneliğin ne zaman kapatıldığını anlatıyor; OpenAPI belgesi de istemci üreteçleriyle daha uyumlu."],
-    "de": ["Die Entwicklerseite erklärt, wie Webhook-Zustellungen wiederholt werden und wann ein Abonnement abgeschaltet wird, und das OpenAPI-Dokument eignet sich besser für Client-Generatoren."]
-  }
-}

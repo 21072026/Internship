@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **One CSV cell rule, one link rule** — every CSV export writes its cells through `csvCell()` (`src/lib/csvCell.ts`), which leaves phone numbers and amounts as they are; profile, project and mentor-application links accept http(s) only (`src/lib/httpUrl.ts`) (#4339)."
-}

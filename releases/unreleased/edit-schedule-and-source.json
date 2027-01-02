@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Two records that could only be deleted can be corrected** (#4995): a scheduled report gets an edit form (cadence, day, hour, language, format, slice) and a referral source an edit dialog (name, contact; new `PATCH /api/admin/sources/[id]`, tenant-scoped, `409 name_taken`). Pausing a schedule keeps its slice.",
-  "notes": {
-    "en": ["A scheduled report and a referral source can be edited. Until now a wrong hour or a typo in a name meant deleting and adding it again."],
-    "tr": ["Zamanlanmış rapor ve başvuru kaynağı düzenlenebilir. Şimdiye kadar yanlış saat ya da addaki yazım hatası için silip yeniden eklemek gerekiyordu."],
-    "de": ["Geplante Berichte und Empfehlungsquellen lassen sich bearbeiten. Bisher musste man sie bei falscher Uhrzeit oder Tippfehler löschen und neu anlegen."]
-  }
-}

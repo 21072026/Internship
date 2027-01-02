@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Remind those who have not accepted the mentoring agreement.** `/admin/agreements` has one button that writes to everybody whose acceptance of the version in force is missing (`POST /api/admin/agreements/remind`, `remindUnsigned()`): one notice per person whatever the number of their pairings, at most one a day for the same version, through the router, so preferences and quiet hours apply. Until now a new version was asked for only on the two people's own pages.",
-  "notes": {
-    "en": ["Remind everyone who has not accepted the mentoring agreement with one click."],
-    "tr": ["Mentorluk sözleşmesini onaylamayan herkese tek tıkla hatırlatma gönderebilirsin."],
-    "de": ["Erinnere mit einem Klick alle, die der Mentoring-Vereinbarung noch nicht zugestimmt haben."]
-  }
-}

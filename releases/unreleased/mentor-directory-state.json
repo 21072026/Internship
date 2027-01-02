@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The mentor directory keeps its filters and says when it could not load** (#4630): `/mentors` uses `useListState()`, so Back from a profile returns to the same mentors; a failed load, no match and nobody listed are three answers. `/stories` leads a signed-out reader on to an account or to the page for companies.",
-  "notes": {
-    "en": ["Going back from a mentor's profile brings you to the same filtered list."],
-    "tr": ["Bir mentorun profilinden geri döndüğünde filtrelediğin liste aynen duruyor."],
-    "de": ["Zurück vom Profil eines Mentors landest du wieder in derselben gefilterten Liste."]
-  }
-}

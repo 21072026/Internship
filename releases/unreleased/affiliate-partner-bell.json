@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Partner notices ring the portal's bell** — a recorded payout and customers whose commission window ends soon now reach the partner as a notification in the portal (#4286, #4375).",
-  "notes": {
-    "en": ["Partners see a recorded payout and an ending commission window as a notification in the portal."],
-    "tr": ["Partnerler, yapılan ödemeyi ve yakında biten komisyon süresini portalda bildirim olarak görüyor."],
-    "de": ["Partner sehen eine erfasste Auszahlung und eine bald endende Provisionslaufzeit als Benachrichtigung im Portal."]
-  }
-}

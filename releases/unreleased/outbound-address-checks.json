@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Outbound address checks** — `src/lib/ssrfGuard.ts` reads every IPv6 spelling (bracketed literals, IPv4-mapped, NAT64, 6to4) and refuses the remaining reserved ranges; the logo on generated PDFs is fetched through `fetchPublicBytes()` (redirect targets checked, 5 MB cap); web push endpoints are checked at subscription and at each delivery (#4328)."
-}

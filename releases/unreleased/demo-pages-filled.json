@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The demo has something to show on every menu page.** Walked page by page as a prospect, the live demo opened an empty mentor directory, no bookable hours, no active goal, no question, no newsletter issue, no enquiry, no tag and no support request; announcements existed but the demo accounts were younger than them, so nobody saw one (`JOINED_DAYS_AGO`, `seedOwnPages()`, `seedInquiries()`; the fidelity manifest holds six more screens). Announcements and newsletter issues now follow the language of the page for a reader who has not saved one (`readerLocale()`), instead of English.",
-  "notes": {
-    "en": ["Announcements and newsletter issues appear in the language you read the page in, also before you save a language."],
-    "tr": ["Duyurular ve bülten sayıları, henüz bir dil kaydetmemiş olsan da sayfayı okuduğun dilde görünür."],
-    "de": ["Ankündigungen und Newsletter-Ausgaben erscheinen in der Sprache, in der du die Seite liest, auch wenn du noch keine gespeichert hast."]
-  }
-}

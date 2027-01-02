@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Affiliate lists as CSV for admins** — commissions, customer payments and partner payouts through `/api/admin/export/affiliate-*`, with the list's own filters and behind `REPORT_EXPORT`; the commissions screen links it (#4363).",
-  "notes": {
-    "en": ["The commission list of the partner programme can be exported as CSV, with the filters you have set."],
-    "tr": ["Partner programının komisyon listesi, seçtiğiniz filtrelerle CSV olarak dışa aktarılabiliyor."],
-    "de": ["Die Provisionsliste des Partnerprogramms lässt sich mit den gesetzten Filtern als CSV exportieren."]
-  }
-}

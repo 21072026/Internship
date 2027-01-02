@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Information the app kept but never showed.** The Hiring card on the admin candidate page lists every stage move of an application with who made it, when and the note they left (`events` in `GET /api/candidates/[id]/hiring`, admins only; notes the system writes are left out, `typedStageNote()`). The user list names who switched an account off, a colleague or a people-list feed. Placements show the day they were invoiced. A paused people-list feed no longer prints its reason twice.",
-  "notes": {
-    "en": ["A candidate's applications now show who moved them, when and why.", "Deactivated accounts say who switched them off.", "Placements show the day they were invoiced."],
-    "tr": ["Adayın başvurularında kimin, ne zaman ve neden aşama değiştirdiği görünüyor.", "Kapatılmış hesapta kimin kapattığı yazıyor.", "Yerleştirmelerde faturalandığı gün görünüyor."],
-    "de": ["Bei Bewerbungen siehst du jetzt, wer sie wann und warum weitergeschoben hat.", "Deaktivierte Konten zeigen, wer sie abgeschaltet hat.", "Vermittlungen zeigen den Tag der Abrechnung."]
-  }
-}

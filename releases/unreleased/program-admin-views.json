@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Saved views for every admin tier**: a PROGRAM_ADMIN and an OBSERVER save, rename and delete views of their own on the admin lists; before, the first saw no views at all and the second could not save one. Sharing a view stays a content write (`mayShareViews()`).",
-  "notes": {
-    "en": ["Programme admins and observers can save list views for themselves."],
-    "tr": ["Program yöneticileri ve gözlemciler de listelerde kendi görünümlerini kaydedebilir."],
-    "de": ["Programm-Admins und Beobachter können eigene Listenansichten speichern."]
-  }
-}

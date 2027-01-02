@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Picking a mentor, project, company or programme from a long list is a search field on the invite form, the mentor availability page and the weekly reports too (`SearchSelect`).",
-  "notes": {
-    "en": ["Long lists of mentors, projects and companies can be searched on the invite form, on mentor availability and in weekly reports."],
-    "tr": ["Davet formunda, mentor müsaitliğinde ve haftalık raporlarda uzun mentor, proje ve şirket listelerinde arama yapabilirsin."],
-    "de": ["Lange Listen von Mentoren, Projekten und Unternehmen lassen sich jetzt auch in der Einladung, bei der Mentor-Verfügbarkeit und in den Wochenberichten durchsuchen."]
-  }
-}

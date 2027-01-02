@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Fixed: a delisted address starts with a clean soft-bounce count** — bounces from before the delist no longer count, so one more full mailbox does not suppress the address again (#4495).",
-  "notes": {
-    "en": ["An e-mail address taken off the block list stays off after a single temporary delivery failure."],
-    "tr": ["Engel listesinden çıkarılan bir e-posta adresi, tek bir geçici teslim hatasından sonra yeniden engellenmez."],
-    "de": ["Eine von der Sperrliste genommene E-Mail-Adresse wird nach einem einzelnen vorübergehenden Zustellfehler nicht wieder gesperrt."]
-  }
-}

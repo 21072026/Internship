@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Mobile: the in-app web view survives real use (#4372):** Android's back button in one tab no longer walks the page history of the To-dos web view mounted behind it; a web view the phone killed, a failed load and a 502/503/504 come back to the page the person was on (and stop rebuilding after a second crash within 10 s); frames inside a page (the JaaS call, e-mail previews) stay in it on iOS instead of opening the browser; only listed schemes leave the app, so an `intent:` or `file:` link does nothing. The app now declares camera and microphone (EN/TR/DE texts, hardware optional), without which a video call could not start. The status bar goes back to the app theme after a dark page. Rules in `apps/mobile/src/lib/webLoad.ts`. Needs a new app build for the permissions."
-}

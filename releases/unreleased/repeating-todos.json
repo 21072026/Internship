@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**To-dos that come back**: a personal to-do can repeat every week, month, quarter or year (`ProjectTask.repeatEvery`). Ticking it writes the next one in the same transaction (`src/lib/todoRepeatStore.ts`), due one step on and never in the past; taking the tick back removes it again. A closed lead or an archived company ends the series. Your own open to-dos with a day also stand on your calendar (`src/lib/todoCalendar.ts`), the sales calendar included. In InternCRM the candidate list gives everybody ticked the same to-do too (`<PeopleTodoPanel>`).",
-  "notes": {
-    "en": ["A to-do can repeat every week, month, quarter or year: tick it and the next one is already on the list.", "Your dated to-dos now stand on your calendar.", "Tick several candidates and give them all the same to-do."],
-    "tr": ["Bir yapılacak her hafta, her ay, 3 ayda bir ya da her yıl tekrarlanabilir: işaretlediğinde bir sonraki listeye eklenir.", "Tarihli yapılacakların artık takviminde de görünür.", "Birkaç adayı işaretle ve hepsine aynı yapılacağı ver."],
-    "de": ["Eine Aufgabe kann sich wöchentlich, monatlich, alle 3 Monate oder jährlich wiederholen: Hakst du sie ab, steht die nächste schon auf der Liste.", "Deine Aufgaben mit Datum stehen jetzt auch in deinem Kalender.", "Wähle mehrere Kandidaten aus und gib allen dieselbe Aufgabe."]
-  }
-}

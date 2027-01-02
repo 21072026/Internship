@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A visitor waits out a deploy instead of getting a 502.** The Caddy site block of a single-container environment holds a request for up to ten seconds while the container is swapped (`bootstrap.sh`, `replica-route.sh`). Site files already on the server need the one-time step in `infra/README.md` § No 502 during a deploy."
-}

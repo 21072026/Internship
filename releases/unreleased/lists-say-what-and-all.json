@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Four lists on the admin side: the message ledger of a chat app names the event in words and no longer reads \"nothing sent\" when it could not be loaded; past group sessions beyond the newest 100 can be shown; and the safeguarding queue, the skill vocabulary and the suppressed addresses search by the one search rule (a typed i finds ı, a typed % or _ is that sign; `docs/search.md`).",
-  "notes": {
-    "en": ["More than 100 past group sessions can be shown, and the chat app's message list says what each message was about"],
-    "tr": ["100'den eski grup oturumları da açılıyor, sohbet uygulamasının mesaj listesi her mesajın ne hakkında olduğunu söylüyor"],
-    "de": ["Auch ältere Gruppensitzungen jenseits der letzten 100 lassen sich anzeigen, und die Nachrichtenliste der Chat-App sagt, worum es jeweils ging"]
-  }
-}

@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**One signer for every mailed link:** ten modules (unsubscribe, newsletter, reply address, e-mail action, meeting feedback, consent renewal, CRM BCC, contact permission, report subscription, re-engagement) each carried their own copy of the HMAC-and-compare code; they now share `src/lib/signedToken.ts`, and the default link origin lives in `src/lib/mailLinkOrigin.ts`. Every token keeps its exact bytes, pinned by `e2e/signed-token.unit.spec.ts`, so links in mail already sent keep working. Six shared-secret checks use `safeEqual()`. The attribute and mentor-limit CSV cards share `PersonCsvImport`. The aliases marked \"for one release\" are gone: `GET /api/admin/analytics/cohorts` (use `/programs`), the `cohorts` key of that payload, `trackParseErrors()` and the `isAiConfigured` re-export of `cvExtractAi.ts`."
-}

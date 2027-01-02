@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Free templates on the public site.** `/templates` has three one-page forms in EN/TR/DE that people search for before they know there is software for it: a weekly internship report, an internship evaluation form and a mentoring agreement (the product's own starter text). Each prints as one A4 sheet without the page around it, copies into a word processor with its tables, needs no account, says what it is not, and links to the solution page of the same job. Internship product only; in the sitemap and `llms.txt`. The public footer no longer prints on any page.",
-  "notes": {
-    "en": ["Free templates to print or copy: a weekly internship report, an internship evaluation form and a mentoring agreement."],
-    "tr": ["Yazdırılabilen ve kopyalanabilen ücretsiz şablonlar: haftalık staj raporu, staj değerlendirme formu ve mentorluk sözleşmesi."],
-    "de": ["Kostenlose Vorlagen zum Drucken oder Kopieren: Wochenbericht, Beurteilungsbogen und Mentoring-Vereinbarung."]
-  }
-}

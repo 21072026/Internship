@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Every `/api/v1` failure is a problem document** (#4275). An exception answers `500 internal_error` with the request id instead of an empty body and reaches the error tracker, an unknown path answers `404 not_found` instead of the HTML page, and a 401 carries `WWW-Authenticate`. The spec documents the 500 and the 409 of the report triage."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Admins hear about a referral partner's submission.** `POST /api/source/mentees` puts a `source.menteeSubmitted` notice in the bell of the org's admins (in-app only, linked to the record). `/source` says what happens next and when each person was submitted, and the lead count on `/admin/sources` opens the filtered candidate list.",
-  "notes": {
-    "en": ["When a school or referral partner submits a candidate, admins now get a notification that leads to the record.", "Referral partners see what happens after submitting, and when each person was submitted."],
-    "tr": ["Bir okul ya da yönlendiren kurum aday gönderdiğinde yöneticiler artık kayda götüren bir bildirim alıyor.", "Yönlendiren kurumlar, gönderdikten sonra ne olacağını ve kimi ne zaman gönderdiklerini görüyor."],
-    "de": ["Reicht eine Schule oder ein Vermittlungspartner eine Person ein, bekommen Admins jetzt eine Benachrichtigung mit Link zum Datensatz.", "Vermittlungspartner sehen, was nach dem Einreichen passiert und wann sie wen eingereicht haben."]
-  }
-}

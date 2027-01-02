@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Surveys can be sent by a trigger from the screen** (#4998): `/admin/surveys` gets \"New sending\" (once, on reaching a stage, days after the start, before a deadline, after completion, recurring), which only the API offered, and every survey an open / close button; a draft had no way out of being a draft. `DELETE /api/admin/survey-campaigns/[id]` removes a sending that has invited nobody, 409 otherwise.",
-  "notes": {
-    "en": ["Surveys can go out by themselves: when somebody reaches a stage, some days after the start or completion, or regularly. A draft survey can be opened from the list, and an open one closed."],
-    "tr": ["Anketler kendiliğinden gidebilir: biri bir aşamaya gelince, başlangıçtan ya da tamamlandıktan birkaç gün sonra veya düzenli aralıkla. Taslak anket listeden açılır, açık anket kapatılır."],
-    "de": ["Umfragen können von selbst verschickt werden: wenn jemand eine Phase erreicht, einige Tage nach Start oder Abschluss oder regelmäßig. Ein Entwurf lässt sich in der Liste öffnen, eine offene Umfrage schließen."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**The interview request queue is narrowed by status and searched.** `GET /api/interview-requests` takes `status` and `search` (candidate, role, company) and answers `counts` per status; the admin's and the mentor's queue show them as chips kept in the address, so a request past the newest 100 is reachable. A declined request says why. The hiring console opens the queue on the undecided ones.",
-  "notes": {
-    "en": ["Interview requests: see how many wait for a decision or a time, filter by status, search, and read why one was declined"],
-    "tr": ["Mülakat talepleri: karar ya da saat bekleyenlerin sayısı görünüyor, duruma göre süzülüyor, aranıyor ve reddedilenin nedeni yazıyor"],
-    "de": ["Interviewanfragen: sehen, wie viele auf eine Entscheidung oder einen Termin warten, nach Status filtern, suchen und den Ablehnungsgrund lesen"]
-  }
-}

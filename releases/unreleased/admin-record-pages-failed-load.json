@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Admin record pages and saves survive a failed request (#4493).** Candidate, mentor application, form, post campaign, matching round, programme journey, feedback report and the pipeline board show the error card with a retry when their read fails, instead of \"not found\", an endless placeholder or empty columns. Requests on admin screens (affiliate pages excepted) go through `sendRequest()`, so a dropped connection is a refused save: the button comes back and the screen says why.",
-  "notes": {
-    "en": ["Admin record pages and the pipeline board now say when they could not be loaded and offer a retry; a save whose connection drops no longer leaves the button spinning."],
-    "tr": ["Yönetimdeki kayıt sayfaları ve süreç panosu yüklenemediğinde bunu söylüyor ve tekrar denemeyi sunuyor; bağlantısı kopan bir kayıtta düğme artık dönüp kalmıyor."],
-    "de": ["Detailseiten in der Verwaltung und das Pipeline-Board sagen jetzt, wenn sie nicht geladen werden konnten, und bieten einen neuen Versuch an; bricht beim Speichern die Verbindung ab, bleibt der Button nicht mehr hängen."]
-  }
-}

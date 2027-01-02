@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**A new admin's dashboard knows about sent invitations.** The \"invite\" steps of the first-run checklist are done once an invitation is out, and the first-run panel says per step how many people joined, how many invitations wait for an answer and how many expired, with the way to the list. The empty candidate list, pairing list and board name the invitations still out.",
-  "notes": {
-    "en": ["After you send your first invitations, the dashboard shows how many people joined, who is still to answer and which invitations expired."],
-    "tr": ["İlk davetlerini gönderdikten sonra pano kaç kişinin katıldığını, kaç davetin cevap beklediğini ve kaçının süresinin dolduğunu gösteriyor."],
-    "de": ["Nach den ersten Einladungen zeigt das Dashboard, wie viele beigetreten sind, wie viele Antworten fehlen und welche Einladungen abgelaufen sind."]
-  }
-}

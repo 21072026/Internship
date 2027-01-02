@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Last contact in the candidates list** (#4964): `GET /api/candidates` answers `menteeRelations[].lastContactAt` (the `src/lib/lastContact.ts` rule), shown on the card, in the table and in the export. `?status=quiet` keeps the open records without contact for the organisation's reminder period (`quietRelationWhere()`).",
-  "notes": {
-    "en": ["The candidates list and its export show when somebody was last in contact. A new filter, “No recent contact”, lists the open records that have gone quiet."],
-    "tr": ["Aday listesi ve dışa aktarılan dosya son temasın ne zaman olduğunu gösteriyor. Yeni “Yakın zamanda temas yok” süzgeci, sessiz kalan açık kayıtları listeler."],
-    "de": ["Die Kandidatenliste und ihr Export zeigen, wann zuletzt Kontakt bestand. Der neue Filter „Länger kein Kontakt“ listet offene Einträge, bei denen es still geworden ist."]
-  }
-}

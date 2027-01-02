@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A browser that refuses site data can use the calendar** — reading the remembered view threw, so the calendar of every role was the error screen; a new account also lost its first-steps card, and saving a view answered nothing. Each reads storage behind a guard now (`e2e/storage-refused.spec.ts`).",
-  "notes": {
-    "en": ["The calendar and the first-steps card now also work in a browser that blocks site data."],
-    "tr": ["Takvim ve ilk adımlar kartı, site verilerini engelleyen tarayıcılarda da artık açılıyor."],
-    "de": ["Kalender und Erste-Schritte-Karte funktionieren jetzt auch in Browsern, die Websitedaten blockieren."]
-  }
-}

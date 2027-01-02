@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Copy buttons work inside other apps** — an invitation link, the referral link, the calendar address, the meeting link, the BCC address and the recovery codes were copied through the clipboard API alone, which the web view of another app lacks or refuses; the button did nothing. They use `copyToClipboard()` with its fallback now, and the pressed button keeps the focus.",
-  "notes": {
-    "en": ["Copying a link now also works when the app is opened inside another app, for example from a chat."],
-    "tr": ["Uygulama başka bir uygulamanın içinde, örneğin bir sohbetten açıldığında da link kopyalama artık çalışıyor."],
-    "de": ["Links lassen sich jetzt auch kopieren, wenn die Anwendung in einer anderen App geöffnet ist, zum Beispiel aus einem Chat."]
-  }
-}

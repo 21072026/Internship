@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The image runs Node 24** instead of end-of-life Node 20; the same build answers 2 to 2.7 times the requests. CI tests on the same major, and `scripts/test/node-version.test.mjs` keeps the two equal (#4353).",
-  "notes": {
-    "en": ["Every page is answered faster, most of all when the site is busy."],
-    "tr": ["Bütün sayfalar daha hızlı yanıt veriyor, en çok da site yoğunken."],
-    "de": ["Alle Seiten antworten schneller, vor allem wenn viel los ist."]
-  }
-}

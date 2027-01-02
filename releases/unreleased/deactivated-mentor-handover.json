@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A deactivated mentor's people are not forgotten** (#4795): deactivating an account with active mentees (leads) asks first and says how many stay behind; the archived row links to exactly those people (`/admin/candidates?owner=<id>`, a new filter by mentor or rep), where they can be handed over in bulk. The mentor list counts live pairs only, so finished ones no longer make somebody look full.",
-  "notes": {
-    "en": ["Deactivating a mentor or rep who still looks after people now tells you how many, and the archived account links straight to them so you can hand them over.", "The candidate list can be filtered by mentor or rep, and the mentor list no longer counts finished mentorships."],
-    "tr": ["Hâlâ ilgilendiği kişiler olan bir mentoru veya temsilciyi pasifleştirirken artık kaç kişi olduğu söyleniyor; arşivdeki hesaptaki bağlantı bu kişileri açıyor, oradan devredebilirsin.", "Aday listesi mentora veya temsilciye göre süzülebiliyor; mentor listesi biten mentorlukları artık saymıyor."],
-    "de": ["Beim Deaktivieren eines Mentors oder Vertriebsmitarbeiters, der noch Personen betreut, steht jetzt dabei, wie viele es sind; der Link am archivierten Konto führt direkt zu ihnen, damit du sie übergeben kannst.", "Die Kandidatenliste lässt sich nach Mentor oder Vertriebsmitarbeiter filtern, und die Mentorenliste zählt beendete Mentorschaften nicht mehr mit."]
-  }
-}
