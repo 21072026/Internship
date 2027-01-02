@@ -10,6 +10,7 @@ export const COMPANY_REPOINT: readonly RepointColumn[] = [
   ['user', 'companyId'],
   ['mentorshipRelation', 'companyId'],
   ['accountNote', 'companyId'],
+  ['projectTask', 'companyId'],
   ['companyNeed', 'companyId'],
   ['companyInquiry', 'convertedCompanyId'],
   ['requisition', 'companyId'],

@@ -53,7 +53,8 @@ Hepsi aynı fonksiyondan okur; biri değişirse hepsi değişir:
   `/admin/mentors` ve `/admin/users` satırlarında.
 - `/api/companies` → `lastContactAt` (şirketin bütün kayıtları içindeki en yeni temas) ve `?contact=quiet`: açık bir
   kaydı olan ve o süre boyunca hiçbir kaydında temas olmayan şirketler. Okuyanın görebildiği ilişkilerden
-  hesaplanır; şirketin kendi hesabına verilmez
+  hesaplanır; şirketin kendi hesabına verilmez. Yönetici için şirketin kendisiyle yazılan arama, e-posta ve
+  görüşme (`AccountNote`, düz not değil) de sayılır: `accountContactDates()`
 - `src/lib/dormantFirstContact.ts` — mentee'nin kendi grup mesajı da bir yaşam
   belirtisi sayılır, yani damgayı ve "hâlâ ilgileniyor musun?" sayaçlarını
   sıfırlar (bkz. [dormant-first-contacts.md](dormant-first-contacts.md))

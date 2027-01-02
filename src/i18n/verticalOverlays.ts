@@ -661,6 +661,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // by a rep, and a CompanyNeed is what the account needs.
       companyDetail: {
         sections: { funnel: 'Deals', needs: 'Open needs' },
+        accountNotes: { title: 'Notes on this company', empty: 'Nothing noted yet. Calls, e-mails and meetings with the company itself go here; those with a lead go on the lead.' },
         funnel: {
           person: 'Lead',
           owner: 'Rep',
@@ -2059,6 +2060,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // No `dropoff.dialogHint` here: the base TR hint already says "kayıp analizi".
       companyDetail: {
         sections: { funnel: 'Fırsatlar', needs: 'Açık ihtiyaçlar' },
+        accountNotes: { title: 'Firma notları', empty: "Henüz not yok. Firmanın kendisiyle yapılan arama, e-posta ve görüşmeler buraya; lead ile olanlar lead'in sayfasına yazılır." },
         funnel: {
           person: 'Müşteri adayı',
           owner: 'Temsilci',
@@ -3450,6 +3452,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       companyDetail: {
         sections: { funnel: 'Deals', needs: 'Offener Bedarf' },
+        accountNotes: { title: 'Notizen zur Firma', empty: 'Noch nichts notiert. Anrufe, E-Mails und Termine mit der Firma selbst gehören hierher, die mit einem Lead auf die Lead-Seite.' },
         funnel: {
           person: 'Lead',
           owner: 'Vertriebsmitarbeiter',

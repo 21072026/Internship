@@ -1,5 +1,5 @@
 /** What stays with an account when it is switched off, in the order it is listed. Dependency-free. */
-export const ACCOUNT_LEFTOVERS = ['meetings', 'sessions', 'projects', 'roles', 'accounts', 'tickets', 'reports', 'newLeads'] as const;
+export const ACCOUNT_LEFTOVERS = ['meetings', 'sessions', 'projects', 'roles', 'accounts', 'companyTodos', 'tickets', 'reports', 'newLeads'] as const;
 export type LeftoverKind = (typeof ACCOUNT_LEFTOVERS)[number];
 export type AccountLeftovers = Record<LeftoverKind, number>;
 

@@ -171,8 +171,8 @@ const messages: typeof en = {
   },
   companyDetail: {
     accountNotes: {
-      title: 'Notizen zur Firma',
-      empty: 'Noch nichts notiert. Anrufe, E-Mails und Termine mit der Firma selbst gehören hierher, die mit einem Lead auf die Lead-Seite.',
+      title: 'Notizen zum Unternehmen',
+      empty: 'Noch nichts notiert. Anrufe, E-Mails und Termine mit dem Unternehmen selbst gehören hierher, die mit einem Kandidaten auf dessen Seite.',
       kind: 'Art',
       kinds: { NOTE: 'Notiz', CALL: 'Anruf', EMAIL: 'E-Mail', MEETING: 'Termin' },
       body: 'Was ist passiert?',

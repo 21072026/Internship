@@ -527,6 +527,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'project.newGoals', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'batched', link: 'project', params: ['count', 'project'] },
   { key: 'project.newTodo', category: 'goalsEvaluations', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'project', params: ['title'] },
   { key: 'project.newTodos', category: 'goalsEvaluations', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'batched', link: 'project', params: ['count'] },
+  { key: 'project.todoDue', category: 'goalsEvaluations', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'todos', params: ['title'] },
+  { key: 'project.todosDue', category: 'goalsEvaluations', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'todos', params: ['count'] },
   { key: 'project.joinRequested', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['from', 'project'] },
   { key: 'project.joinApproved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.joinRejected', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },

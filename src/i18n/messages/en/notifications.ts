@@ -285,6 +285,8 @@ const messages = {
       'project.newGoals': '{count} new goals on "{project}".',
       'project.newTodo': 'New to-do: {title}',
       'project.newTodos': '{count} new to-dos on your list.',
+      'project.todoDue': 'Due today: {title}',
+      'project.todosDue': '{count} to-dos are due today.',
       'project.joinRequested': '{from} asked to join project "{project}".',
       'project.joinApproved': 'Your request to join "{project}" was approved.',
       'project.joinRejected': 'Your request to join "{project}" was declined.',

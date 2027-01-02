@@ -72,6 +72,10 @@ const messages: typeof en = {
     year: 'Jahr', years: 'Jahren',
   },
   todos: {
+    dueWaiting: 'Deine fälligen Aufgaben',
+    companyHint: 'Was für das Unternehmen zu tun ist. Es steht auch auf der Liste der Person, der du es gibst.',
+    companyPlaceholder: 'Was ist für dieses Unternehmen zu tun?',
+    companyAssignee: 'Wer macht es?',
     title: 'Aufgaben',
     subtitle: 'Alles auf deiner Liste: was deine Mentorin oder dein Mentor erwartet, was deine Projekte brauchen und was du dir selbst notiert hast.',
     mine: 'Meine Aufgaben',

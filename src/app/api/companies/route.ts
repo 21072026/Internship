@@ -27,6 +27,8 @@ import {
   rankByDerivedKey,
   type CompanySortRelation,
 } from '@/lib/companySort';
+import { ACCOUNT_CONTACT_KINDS, laterContact } from '@/lib/accountNoteRule';
+import { accountContactDates } from '@/lib/accountNotes';
 import { contactSinceWhere, lastContactByCompany, quietRelationWhere } from '@/lib/lastContact';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { reminderDaysReader } from '@/lib/relationHealthLive';
@@ -125,6 +127,8 @@ export async function GET(request: Request) {
     // Staff are told when a company was last in contact, over the relations they
     // may read; the company itself is not told when its candidates were spoken to.
     const staff = session.user.role !== 'COMPANY';
+    // What was noted on the company itself is the administrators' to read.
+    const readsNotes = staff && session.user.role !== 'MENTOR';
 
     const { searchParams } = new URL(request.url);
     // Server-side ordering (#2436) and server-side search + pagination (#2437),
@@ -183,7 +187,10 @@ export async function GET(request: Request) {
         const [stages, days] = await Promise.all([resolvePipelineStages(orgId), reminderDaysReader()(orgId)]);
         const since = new Date(Date.now() - days * DAY_MS);
         const [quiet, contacted] = await Promise.all([quietRelationWhere(stages, since), contactSinceWhere(since)]);
-        quietFilter = { mentorships: { some: andScope(relationScope, quiet), none: andScope(relationScope, contacted) } };
+        quietFilter = {
+          mentorships: { some: andScope(relationScope, quiet), none: andScope(relationScope, contacted) },
+          ...(readsNotes && { accountNotes: { none: { kind: { in: [...ACCOUNT_CONTACT_KINDS] }, happenedAt: { gte: since } } } }),
+        };
       }
       // `andScope` copies the builder's object; for ADMIN with no search it is
       // `{}`, which Prisma treats exactly like no `where` at all.
@@ -369,6 +376,7 @@ export async function GET(request: Request) {
             select: { id: true, menteeId: true, companyId: true },
           }))
         : new Map<string, Date>();
+      const notedAt = readsNotes && !all ? await accountContactDates(session, companies.map((c) => c.id)) : new Map<string, Date>();
 
       // Which ROWS came back is the scope above (#2431); which COLUMNS of
       // them a non-admin may read is src/lib/companyVisibility.ts — the tax id
@@ -376,7 +384,7 @@ export async function GET(request: Request) {
       // who legitimately reads this company.
       return NextResponse.json({
         companies: companies.map((c) =>
-          redactCompanyForReader({ ...c, lastContactAt: contactAt.get(c.id) ?? null, accountOwner: ownerById.get(c.accountOwnerId ?? '') ?? null }, session.user.role)
+          redactCompanyForReader({ ...c, lastContactAt: laterContact(contactAt.get(c.id), notedAt.get(c.id)), accountOwner: ownerById.get(c.accountOwnerId ?? '') ?? null }, session.user.role)
         ),
         total,
         elsewhere,

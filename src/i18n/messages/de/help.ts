@@ -795,6 +795,7 @@ const messages: typeof en = {
           'Hake mehrere Personen, Firmen oder Mentorings an, und eine Leiste zeigt, was du für alle tun kannst: eine Wiedervorlage planen, ein Tag oder Zuständige setzen, archivieren. Du kannst auch die ganze Liste auswählen, mit den nächsten Seiten.',
           'Filter, die du oft brauchst, behältst du mit „Ansicht speichern“ und kannst sie mit deinem Team teilen. Mit dem kleinen Haus an einer offenen Ansicht startet die Liste jedes Mal mit ihr. Große Listen gibt es auch als Tabelle und als CSV-Datei.',
           'Die Nadel neben der offenen Seite im Menü hält sie ganz oben.',
+          'Unter „Notizen“ auf der Seite eines Kandidaten oder Mentors schreibst du interne Notizen, auch bevor ein Mentor zugeordnet ist. Die Person sieht sie nie; bei einem zugeordneten Kandidaten teilst du eine Notiz mit „Der Mentor darf sie auch lesen“ mit dem Mentor.',
         ],
       },
       'programme-end': {
@@ -817,6 +818,7 @@ const messages: typeof en = {
           'Lege das Unternehmen an und nutze dann „Unternehmenszugang hinzufügen“. Die Ansprechperson bekommt einen Link, um ein Passwort zu setzen.',
           'Bestätige das Unternehmen mit „Freigeben“. Bis dahin kann es Stellen nur als Entwurf speichern. Bei einer Ablehnung sieht das Unternehmen deine Begründung.',
           'Kandidaten verknüpfst du, indem du beim Zuweisen des Mentorings das Unternehmen auswählst. Das Unternehmen sieht nur die mit ihm verknüpften Kandidaten.',
+          'Anrufe, E-Mails und Termine mit einem Unternehmen hältst du auf seiner Seite unter „Notizen zum Unternehmen“ fest. „Letzter Kontakt“ in der Liste zählt sie mit. Was noch zu tun ist, schreibst du unter „Aufgaben“, gibst es jemandem aus dem Team und setzt ein Datum.',
         ],
       },
       hiring: {

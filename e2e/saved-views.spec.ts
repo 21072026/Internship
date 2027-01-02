@@ -202,6 +202,49 @@ test.describe('saved views', () => {
     expect((await page.request.post('/api/admin/saved-views', { data: { surface: 'users', name: 'x', filters: {} } })).status()).toBe(403);
   });
 
+  test('an observer and a programme admin keep views of their own, and share none', async ({ browser }) => {
+    const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+    const org = await prisma.organization.create({ data: { name: `SV tier ${stamp}`, slug: `sv-tier-${stamp}` } });
+    const cohort = await prisma.cohort.create({ data: { name: `SV cohort ${stamp}`, orgId: org.id } });
+    const emails = ['sv-full', 'sv-obs', 'sv-prg'].map((n) => uniqueEmail(n));
+    const [full, obs, prg] = [
+      await seedUser(emails[0], 'SavedViews123', 'ADMIN', 'Views Full', org.id),
+      await seedUser(emails[1], 'SavedViews123', 'ADMIN', 'Views Observer', org.id),
+      await seedUser(emails[2], 'SavedViews123', 'ADMIN', 'Views Programme', org.id),
+    ];
+    await prisma.user.update({ where: { id: obs.id }, data: { adminLevel: 'OBSERVER' } });
+    await prisma.user.update({ where: { id: prg.id }, data: { adminLevel: 'PROGRAM_ADMIN' } });
+    await prisma.adminScopeGrant.create({ data: { userId: prg.id, orgId: org.id, cohortId: cohort.id, createdById: full.id } });
+    const shared = await prisma.savedView.create({ data: { orgId: org.id, surface: 'mentorship', name: 'Team view', filters: { status: 'ACTIVE' }, visibility: 'ORG', createdById: full.id } });
+    try {
+      for (const [email, seesShared] of [[emails[1], true], [emails[2], false]] as const) {
+        const ctx = await browser.newContext();
+        const page = await ctx.newPage();
+        await signInAndSettle(page, email, 'SavedViews123', '/admin');
+        await page.goto('/admin/mentorship');
+        await page.getByTestId('saved-views-save').click();
+        await page.getByTestId('saved-views-name').fill('Just mine');
+        await expect(page.getByTestId('saved-views-share')).toHaveCount(0);
+        await page.getByTestId('saved-views-confirm').click();
+        await expect(page.getByRole('button', { name: 'Just mine', exact: true })).toBeVisible();
+        await expect(page.getByTestId(`saved-view-chip-${shared.id}`)).toHaveCount(seesShared ? 1 : 0);
+        const own = await prisma.savedView.findFirstOrThrow({ where: { orgId: org.id, name: 'Just mine', visibility: 'PRIVATE' } });
+        // The refusals are the server's, not the missing checkbox.
+        expect((await page.request.post('/api/admin/saved-views', { data: { surface: 'mentorship', name: 'Pushed', filters: {}, visibility: 'ORG' } })).status()).toBe(403);
+        expect((await page.request.patch(`/api/admin/saved-views/${own.id}`, { data: { visibility: 'ORG' } })).status()).toBe(403);
+        expect((await page.request.delete(`/api/admin/saved-views/${shared.id}`)).status()).toBe(403);
+        expect((await page.request.delete(`/api/admin/saved-views/${own.id}`)).status()).toBe(200);
+        await ctx.close();
+      }
+    } finally {
+      await prisma.savedView.deleteMany({ where: { orgId: org.id } });
+      await prisma.adminScopeGrant.deleteMany({ where: { orgId: org.id } });
+      for (const e of emails) await cleanupByEmail(e);
+      await prisma.cohort.deleteMany({ where: { orgId: org.id } });
+      await prisma.organization.delete({ where: { id: org.id } }).catch(() => undefined);
+    }
+  });
+
   test('a mentor keeps private views on their own list, and reaches nothing else', async ({ page, browser }) => {
     const mentee = uniqueEmail('sv2-mentee');
     const [me, theirs] = await Promise.all([prisma.user.findFirst({ where: { email: mentor } }), seedUser(mentee, PW, 'MENTEE', `SV2 Mentee ${stamp}`, orgId)]);

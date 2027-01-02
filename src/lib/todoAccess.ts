@@ -36,3 +36,9 @@ export async function mayReachTodosOf(
   });
   return Boolean(mentorship);
 }
+
+/** Work about a company is given to an active admin or mentor only: never a line on a mentee's or the company's own list. */
+export async function isColleague(userId: string): Promise<boolean> {
+  const person = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, isActive: true } });
+  return !!person?.isActive && (person.role === 'ADMIN' || person.role === 'MENTOR');
+}

@@ -3,8 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { withRequestScope } from '@/lib/requestContext';
 import { withTenantScope } from '@/lib/orgContext';
-import { salesPoolGate } from '@/lib/salesPoolGate';
-import { accountNoteFacts, deleteAccountNote } from '@/lib/accountNotes';
+import { accountNoteFacts, accountNotesGate, deleteAccountNote } from '@/lib/accountNotes';
 import { mayReadAccountNotes } from '@/lib/accountNoteRule';
 import { logActivity } from '@/lib/activity';
 
@@ -14,7 +13,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   return withRequestScope(request, async () => {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const g = await salesPoolGate(session);
+    const g = await accountNotesGate(session);
     if (!g.ok) return g.response;
     const { id, noteId } = await params;
     return withTenantScope(session, async () => {

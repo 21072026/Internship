@@ -12,7 +12,9 @@ shared with the team.
   passes `surface` to `<SavedViews>`. Wired today: candidates, mentorships,
   board, mentors, companies, users, a mentor's own mentees, the lead list.
 - **Visibility** — `PRIVATE` (the author only) or `ORG` (every admin of the
-  org). No per-person sharing lists.
+  org whose tier reads the whole org). No per-person sharing lists. Every admin tier
+  saves private views; sharing one, or changing a shared one, needs `content.write`
+  (`mayShareViews()`). A PROGRAM_ADMIN is given its own views only.
 - **Who may change one** — only its author (or a super admin), whatever its
   visibility: `PATCH`/`DELETE /api/admin/saved-views/[id]` answer **403** to a
   colleague and **404** to another tenant. Checked in the handler — the chip

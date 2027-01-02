@@ -69,7 +69,7 @@ interface Company {
   // Open positions — Requisition only (#1875).
   requisitions: OpenPosition[];
   _count: { mentorships: number };
-  /** The newest contact over all its records (src/lib/lastContact.ts). */
+  /** The newest contact over all its records, or with the company itself (docs/last-contact.md). */
   lastContactAt?: string | null;
   // The EMAIL row only (#2577), for the permission badge.
   contactPermissions?: PermissionRow[];
@@ -823,7 +823,7 @@ export default function CompaniesPage() {
               {company.contactEmail && (
                 <p className="text-xs text-gray-500 mb-3">📧 {company.contactEmail}</p>
               )}
-              {company._count.mentorships > 0 && (
+              {(company._count.mentorships > 0 || company.lastContactAt) && (
                 <p className="text-xs text-gray-500 mb-3" data-testid={`company-last-contact-${company.id}`}>🕓 {t.listView.lastContact}: {lastContact(company)}</p>
               )}
 

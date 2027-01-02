@@ -7,6 +7,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { isSuperAdmin } from '@/lib/superAdmin';
 import { isOwnListSurface, mayUseSurface, MAX_VIEW_NAME, SAVED_VIEW_VISIBILITIES, sanitizeViewFilters, toSavedViewDto as toDto } from '@/lib/savedViews';
 import { requireRoleOrPermission } from '@/lib/authz';
+import { mayShareViews } from '@/lib/savedViewShare';
 
 // One saved view (#1900). Only its author changes or deletes it — whether it is
 // PRIVATE or shared with the org — or a super admin. Checked here, in the
@@ -22,14 +23,14 @@ const patchSchema = z.strictObject({
 });
 
 async function loadOwned(id: string, session: Parameters<typeof tenantWhere>[0] & { user: { id: string } }, admin: boolean) {
-  const view = await prisma.savedView.findFirst({ where: withinTenant({ id }, await tenantWhere(session)), select: { id: true, createdById: true, surface: true } });
+  const view = await prisma.savedView.findFirst({ where: withinTenant({ id }, await tenantWhere(session)), select: { id: true, createdById: true, surface: true, visibility: true } });
   if (!view || (!admin && (view.createdById !== session.user.id || !mayUseSurface(admin, view.surface)))) return { status: 404 as const };
   if (view.createdById !== session.user.id && !(await isSuperAdmin(session))) return { status: 403 as const };
   return { status: 200 as const, view };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'content.write', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'user.read', { request, listing: true });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
@@ -39,6 +40,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const owned = await loadOwned(id, session, gate.admin);
     if (owned.status !== 200) return NextResponse.json({ error: owned.status === 404 ? 'Not found' : 'Forbidden' }, { status: owned.status });
     if (parsed.data.visibility === 'ORG' && isOwnListSurface(owned.view.surface)) return NextResponse.json({ error: 'private_surface', code: 'private_surface' }, { status: 400 });
+    // Sharing one, or changing what the team already sees, is a content write.
+    if ((parsed.data.visibility === 'ORG' || owned.view.visibility === 'ORG') && !(await mayShareViews(gate.actor, session))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     try {
       const view = await prisma.savedView.update({
         where: { id },
@@ -59,13 +62,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'content.write', { request: _request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'user.read', { request: _request, listing: true });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const { id } = await params;
   return withTenantScope(session, async () => {
     const owned = await loadOwned(id, session, gate.admin);
     if (owned.status !== 200) return NextResponse.json({ error: owned.status === 404 ? 'Not found' : 'Forbidden' }, { status: owned.status });
+    if (owned.view.visibility === 'ORG' && !(await mayShareViews(gate.actor, session))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     await prisma.savedView.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   });

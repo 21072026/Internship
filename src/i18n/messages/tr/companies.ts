@@ -171,8 +171,8 @@ const messages: typeof en = {
   },
   companyDetail: {
     accountNotes: {
-      title: 'Firma notları',
-      empty: "Henüz not yok. Firmanın kendisiyle yapılan arama, e-posta ve görüşmeler buraya; lead ile olanlar lead'in sayfasına yazılır.",
+      title: 'Şirket notları',
+      empty: 'Henüz not yok. Şirketin kendisiyle yapılan arama, e-posta ve görüşmeler buraya; adayla olanlar adayın sayfasına yazılır.',
       kind: 'Tür',
       kinds: { NOTE: 'Not', CALL: 'Arama', EMAIL: 'E-posta', MEETING: 'Görüşme' },
       body: 'Ne oldu?',

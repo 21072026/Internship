@@ -173,7 +173,7 @@ const messages = {
   companyDetail: {
     accountNotes: {
       title: 'Notes on this company',
-      empty: 'Nothing noted yet. Calls, e-mails and meetings with the company itself go here; those with a lead go on the lead.',
+      empty: 'Nothing noted yet. Calls, e-mails and meetings with the company itself go here; those with a candidate go on the candidate\'s page.',
       kind: 'Type',
       kinds: { NOTE: 'Note', CALL: 'Call', EMAIL: 'E-mail', MEETING: 'Meeting' },
       body: 'What happened?',

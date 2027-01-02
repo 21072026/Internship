@@ -25,7 +25,7 @@ export const DELETE_IMPACT = {
       'contacts', 'needs', 'requisitions', 'applications', 'interests', 'interviewRequests', 'candidateOutreach',
       'accountNotes', 'channels', 'contactPermissions', 'postRecipients', 'entitlements', 'needAlerts', 'apiKeys', 'webhooks',
     ],
-    detach: ['mentorships', 'projects', 'offers', 'placements', 'users', 'fromInquiries'],
+    detach: ['mentorships', 'projects', 'offers', 'placements', 'users', 'fromInquiries', 'todos'],
   },
   Cohort: {
     cascade: ['steps', 'eligibilityRules', 'stageSlas', 'settings', 'adminScopeGrants'],

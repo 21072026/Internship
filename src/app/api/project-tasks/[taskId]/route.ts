@@ -14,7 +14,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { reflectTaskInMinutes } from '@/lib/minutesSync';
-import { mayReachTodosOf } from '@/lib/todoAccess';
+import { isColleague, mayReachTodosOf } from '@/lib/todoAccess';
 import { canReadGoal } from '@/lib/goalVisibilityRule';
 import { readsAsAdmin } from '@/lib/goalAccess';
 import { onlyReads, outsideProgram } from '@/lib/programReach';
@@ -186,6 +186,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
         // Handing a line over puts it on somebody's list, so it answers to the
         // same rule as writing one there (POST /api/todos).
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      } else if (task.companyId && !(await isColleague(target))) {
+        return NextResponse.json({ error: 'Not a colleague', code: 'invalid_assignee' }, { status: 400 });
       }
     }
     assigneeId = target;

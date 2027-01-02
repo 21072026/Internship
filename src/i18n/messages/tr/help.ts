@@ -795,6 +795,7 @@ const messages: typeof en = {
           'Birkaç kişiyi, şirketi ya da mentorluğu işaretle; çıkan çubuk hepsi için yapabileceklerini gösterir: takip planlama, etiket ya da sorumlu verme, arşivleme. Sonraki sayfalarla birlikte listenin tamamını da seçebilirsin.',
           'Sık kullandığın filtreleri “Görünümü kaydet” ile saklar, ekibinle paylaşabilirsin. Açık görünümdeki küçük ev simgesine basarsan liste her seferinde onunla açılır. Büyük listeler tablo olarak da gösterilir ve CSV olarak iner.',
           'Menüde açık sayfanın yanındaki iğne onu en üstte tutar.',
+          'Aday ve mentor sayfasındaki “Notlar” bölümüne iç not yazabilirsin, henüz mentor atanmamış olsa da. Kişi bunları görmez; eşleşmiş bir adayda mentorun okuyabileceğini “Mentor da okuyabilsin” ile sen seçersin.',
         ],
       },
       'programme-end': {
@@ -817,6 +818,7 @@ const messages: typeof en = {
           'Şirketi oluştur, sonra “Şirket girişi ekle”yi kullan. İlgili kişiye parola belirleme bağlantısı gider.',
           'Şirketi “Onayla” ile doğrula. O zamana kadar pozisyonlarını yalnızca taslak olarak kaydedebilir. Reddedersen yazdığın gerekçe şirkete gösterilir.',
           'Mentorluk atarken şirketi seçerek adayı bağlarsın. Şirket yalnızca kendisine bağlı adayları görür.',
+          'Şirketle yaptığın arama, e-posta ve görüşmeyi şirketin sayfasındaki “Şirket notları” bölümüne yaz. Listedeki “Son temas” bunları da sayar. Yapılacak işi “Yapılacaklar” bölümüne yaz, bir iş arkadaşına ver ve tarih koy.',
         ],
       },
       hiring: {

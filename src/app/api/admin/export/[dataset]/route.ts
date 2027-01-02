@@ -4,6 +4,8 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
+import { laterContact } from '@/lib/accountNoteRule';
+import { accountContactDates } from '@/lib/accountNotes';
 import { getLastContacts, lastContactByCompany } from '@/lib/lastContact';
 import { inquiryListWhere } from '@/lib/inquiryList';
 import { agreementsSheet, inquiriesSheet, mentorsSheet, mentorshipsSheet, projectsSheet, usersSheet, type MentorExportRow, type MentorshipExportRow, type ProjectExportRow, type UserExportRow } from '@/lib/reports/adminListSheets';
@@ -172,7 +174,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           where: withinTenant({ companyId: { in: ids } }, tenant),
           select: { id: true, menteeId: true, companyId: true },
         }));
-        const byId = new Map(rows.map((r) => [r.id, { ...r, lastContactAt: contactAt.get(r.id) ?? null }]));
+        const notedAt = await accountContactDates(session, ids);
+        const byId = new Map(rows.map((r) => [r.id, { ...r, lastContactAt: laterContact(contactAt.get(r.id), notedAt.get(r.id)) }]));
         const ordered = ids.flatMap((id) => byId.get(id) ?? []);
         const marketing = !!orgId && (await verticalFor(orgId)) === 'MARKETING';
         return NextResponse.json({
