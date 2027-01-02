@@ -82,6 +82,8 @@ test('ADMIN opens the account from the list and sees its whole state', async ({ 
   await expect(page.getByTestId(`company-detail-relation-stage-${orgA.relation.id}`)).toHaveText(orgA.stage.label);
   await expect(page.getByTestId(`company-detail-relation-next-${orgA.relation.id}`)).toContainText(NEXT_ACTION);
   await expect(page.getByTestId('company-detail-interactions')).toContainText(SUBJECT);
+  // Where a merchant sells is the sales product's question.
+  await expect(page.getByTestId('company-detail-channels')).toHaveCount(0);
   // INTERNSHIP reads the base dictionary.
   await expect(page.getByRole('heading', { name: 'Mentorships' })).toBeVisible();
 

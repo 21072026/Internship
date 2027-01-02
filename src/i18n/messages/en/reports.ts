@@ -1,5 +1,7 @@
 const messages = {
   activityReport: {
+    person: 'Person',
+    lastLogin: 'Last sign-in',
     title: 'Mentee activity',
     mentorSubtitle: 'What your mentees have been doing lately',
     adminSubtitle: 'Activity across all mentees',
@@ -712,7 +714,7 @@ const messages = {
     subtitle: 'Where participants ended up after their programme, always next to how many of them we actually know about.',
     link: 'First destination',
     from: 'Completed from',
-    to: 'to',
+    to: 'Completed by',
     print: 'Print report',
     setupTitle: 'Destination survey',
     setupNone: 'Not set up yet. One click creates a three-question survey and sends it automatically some days after a relationship completes.',

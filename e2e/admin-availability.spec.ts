@@ -57,7 +57,12 @@ test.describe.serial('admin availability (#2005)', () => {
     const picker = page.getByTestId('admin-availability-mentor');
     await expect(picker.locator('option', { hasText: `AdmAv Mentor ${stamp}` })).toHaveCount(1);
     await expect(picker.locator('option', { hasText: `AdmAv Foreign ${stamp}` })).toHaveCount(0);
-    await picker.selectOption(ids.mentor);
+    // The overview names who cannot be booked, and opens them.
+    const row = page.getByTestId(`mentor-hours-${ids.mentor}`);
+    await expect(row).toContainText('No hours set');
+    await expect(page.getByTestId(`mentor-hours-${ids.foreign}`)).toHaveCount(0);
+    await row.getByRole('button').click();
+    await expect(picker).toHaveValue(ids.mentor);
 
     // The "never set a zone" variant, in the admin's words, with no link to the
     // admin's own profile.
@@ -76,6 +81,13 @@ test.describe.serial('admin availability (#2005)', () => {
     await edit.getByLabel('To').fill('12:00');
     await edit.getByTestId('slot-edit-save').click();
     await expect(page.getByTestId(`slot-${slot.id}`)).toContainText('11:00–12:00');
+
+    // Back on the overview the new hours are counted.
+    await page.getByTestId('mentor-hours-back').click();
+    await expect(row).toContainText('1 h a week');
+    await page.getByTestId('mentor-hours-without').click();
+    await expect(row).toHaveCount(0);
+    await picker.selectOption(ids.mentor);
 
     // Remove.
     await page.getByTestId(`slot-${slot.id}`).getByRole('button', { name: 'Remove' }).click();

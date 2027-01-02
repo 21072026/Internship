@@ -4,7 +4,7 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { PeriodFields } from '@/components/ui/PeriodFields';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -92,18 +92,8 @@ export default function ClosureReportPage() {
           <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{c.title}</h1>
           <p className="text-sm text-gray-600 dark:text-gray-300">{c.subtitle}</p>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <PeriodSelect from={from} to={to} onChange={setPeriod} />
-          <label className="text-sm">
-            <span className="block text-gray-600 dark:text-gray-300">{c.from}</span>
-            <input type="date" value={from} onChange={(e) => e.target.value && setPeriod({ from: e.target.value })} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
-          </label>
-          <label className="text-sm">
-            <span className="block text-gray-600 dark:text-gray-300">{c.to}</span>
-            <input type="date" value={to} onChange={(e) => e.target.value && setPeriod({ to: e.target.value })} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
-          </label>
-        </div>
       </div>
+      <PeriodFields from={from} to={to} onChange={setPeriod} labels={c} testId="closure" />
 
       {failed && <LoadErrorCard onRetry={() => void load()} />}
 

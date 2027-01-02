@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowUp, Pencil } from 'lucide-react';
+import { useFormInView } from '@/lib/useFormInView';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -180,6 +182,8 @@ export default function ProgramJourneyPage() {
   };
 
   const live = useMemo(() => steps.filter((s) => !s.archivedAt), [steps]);
+  const adding = useNewItem(!loading && !failed && live.length === 0);
+  const editCard = useFormInView(editing);
   const archived = useMemo(() => steps.filter((s) => s.archivedAt), [steps]);
 
   const move = async (index: number, delta: number) => {
@@ -197,6 +201,48 @@ export default function ProgramJourneyPage() {
   if (failed && !program) return <LoadErrorCard onRetry={() => void load()} />;
   if (missing) return <RecordMissing list="/admin/cohorts" />;
 
+  const form = (
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" data-testid="journey-step-form">
+      <Input label={T.milestone} placeholder={T.milestonePlaceholder} value={draft.milestone} maxLength={120} onChange={(e) => set('milestone', e.target.value)} data-testid="journey-milestone" />
+      <Select label={T.action} value={draft.action} onChange={(e) => set('action', e.target.value as JourneyAction)} options={JOURNEY_ACTIONS.map((a) => ({ value: a, label: T.actions[a] }))} data-testid="journey-action" />
+      <Select label={T.anchor} value={draft.anchor} onChange={(e) => set('anchor', e.target.value as Draft['anchor'])} options={ANCHORS.map((a) => ({ value: a, label: T.anchors[a] }))} data-testid="journey-anchor" />
+      <Input label={T.offsetDays} hint={T.offsetHint} type="number" value={draft.offsetDays} onChange={(e) => set('offsetDays', e.target.value)} data-testid="journey-offset" />
+      {draft.anchor === 'STAGE_ENTRY' && (
+        <Select label={T.stage} value={draft.stageKey} placeholder={T.chooseStage} onChange={(e) => set('stageKey', e.target.value)} options={stages.map((s) => ({ value: s.key, label: s.label }))} data-testid="journey-stage" />
+      )}
+      <Select label={T.audience} value={draft.audience} onChange={(e) => set('audience', e.target.value as JourneyAudience)} options={JOURNEY_AUDIENCES.map((a) => ({ value: a, label: T.audiences[a] }))} data-testid="journey-audience" />
+      {draft.action === 'PUBLISH_CONTENT' && (
+        <Input label={T.url} hint={T.urlHint} value={draft.url} maxLength={500} onChange={(e) => set('url', e.target.value)} data-testid="journey-url" />
+      )}
+      {draft.action === 'GROUP_SESSION' && <OptionsError of={[eventOptions]} />}
+      {draft.action === 'GROUP_SESSION' && (
+        <Select
+          label={T.event}
+          hint={T.eventHint}
+          value={draft.eventId}
+          onChange={(e) => set('eventId', e.target.value)}
+          options={[{ value: '', label: T.noEvent }, ...sessions.map((s) => ({ value: s.id, label: s.title }))]}
+          data-testid="journey-event"
+        />
+      )}
+      <Select
+        label={T.skipIf}
+        value={draft.skipIf}
+        onChange={(e) => set('skipIf', e.target.value as Draft['skipIf'])}
+        options={[{ value: '', label: T.skipNever }, ...JOURNEY_SKIP_CONDITIONS.map((c) => ({ value: c, label: T.skipIfs[c] }))]}
+        data-testid="journey-skip"
+      />
+      <Input label={T.titleEn} lang="en" value={draft.en} maxLength={191} onChange={(e) => set('en', e.target.value)} data-testid="journey-title-en" />
+      <Input label={T.titleTr} lang="tr" value={draft.tr} maxLength={191} onChange={(e) => set('tr', e.target.value)} data-testid="journey-title-tr" />
+      <Input label={T.titleDe} lang="de" value={draft.de} maxLength={191} hint={T.titleHint} onChange={(e) => set('de', e.target.value)} data-testid="journey-title-de" />
+      {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2" data-testid="journey-error">{error}</p>}
+      <div className="flex gap-2 sm:col-span-2">
+        <Button type="submit" loading={saving} data-testid="journey-save">{editing ? t.common.save : T.addStep}</Button>
+        {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); markSaved(); setError(null); }}>{t.common.cancel}</Button>}
+      </div>
+    </form>
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -205,50 +251,23 @@ export default function ProgramJourneyPage() {
         <p className="text-gray-500">{T.subtitle}</p>
       </div>
 
-      <May permission="program.write"><Card>
-        <CardHeader><CardTitle>{editing ? T.editStep : T.addStep}</CardTitle></CardHeader>
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" data-testid="journey-step-form">
-          <Input label={T.milestone} placeholder={T.milestonePlaceholder} value={draft.milestone} maxLength={120} onChange={(e) => set('milestone', e.target.value)} data-testid="journey-milestone" />
-          <Select label={T.action} value={draft.action} onChange={(e) => set('action', e.target.value as JourneyAction)} options={JOURNEY_ACTIONS.map((a) => ({ value: a, label: T.actions[a] }))} data-testid="journey-action" />
-          <Select label={T.anchor} value={draft.anchor} onChange={(e) => set('anchor', e.target.value as Draft['anchor'])} options={ANCHORS.map((a) => ({ value: a, label: T.anchors[a] }))} data-testid="journey-anchor" />
-          <Input label={T.offsetDays} hint={T.offsetHint} type="number" value={draft.offsetDays} onChange={(e) => set('offsetDays', e.target.value)} data-testid="journey-offset" />
-          {draft.anchor === 'STAGE_ENTRY' && (
-            <Select label={T.stage} value={draft.stageKey} placeholder={T.chooseStage} onChange={(e) => set('stageKey', e.target.value)} options={stages.map((s) => ({ value: s.key, label: s.label }))} data-testid="journey-stage" />
-          )}
-          <Select label={T.audience} value={draft.audience} onChange={(e) => set('audience', e.target.value as JourneyAudience)} options={JOURNEY_AUDIENCES.map((a) => ({ value: a, label: T.audiences[a] }))} data-testid="journey-audience" />
-          {draft.action === 'PUBLISH_CONTENT' && (
-            <Input label={T.url} hint={T.urlHint} value={draft.url} maxLength={500} onChange={(e) => set('url', e.target.value)} data-testid="journey-url" />
-          )}
-          {draft.action === 'GROUP_SESSION' && <OptionsError of={[eventOptions]} />}
-          {draft.action === 'GROUP_SESSION' && (
-            <Select
-              label={T.event}
-              hint={T.eventHint}
-              value={draft.eventId}
-              onChange={(e) => set('eventId', e.target.value)}
-              options={[{ value: '', label: T.noEvent }, ...sessions.map((s) => ({ value: s.id, label: s.title }))]}
-              data-testid="journey-event"
-            />
-          )}
-          <Select
-            label={T.skipIf}
-            value={draft.skipIf}
-            onChange={(e) => set('skipIf', e.target.value as Draft['skipIf'])}
-            options={[{ value: '', label: T.skipNever }, ...JOURNEY_SKIP_CONDITIONS.map((c) => ({ value: c, label: T.skipIfs[c] }))]}
-            data-testid="journey-skip"
-          />
-          <Input label={T.titleEn} lang="en" value={draft.en} maxLength={191} onChange={(e) => set('en', e.target.value)} data-testid="journey-title-en" />
-          <Input label={T.titleTr} lang="tr" value={draft.tr} maxLength={191} onChange={(e) => set('tr', e.target.value)} data-testid="journey-title-tr" />
-          <Input label={T.titleDe} lang="de" value={draft.de} maxLength={191} hint={T.titleHint} onChange={(e) => set('de', e.target.value)} data-testid="journey-title-de" />
-          {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2" data-testid="journey-error">{error}</p>}
-          <div className="flex gap-2 sm:col-span-2">
-            <Button type="submit" loading={saving} data-testid="journey-save">{editing ? t.common.save : T.addStep}</Button>
-            {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); markSaved(); setError(null); }}>{t.common.cancel}</Button>}
+      <May permission="program.write">
+        {editing ? (
+          <div ref={editCard} className="scroll-mt-20">
+            <Card>
+              <CardHeader><CardTitle>{T.editStep}</CardTitle></CardHeader>
+              {form}
+            </Card>
           </div>
-        </form>
-      </Card></May>
+        ) : (
+          !loading && <NewItemCard item={adding} title={T.addStep}>{form}</NewItemCard>
+        )}
+      </May>
 
-      <Card>
+      {/* A failed move or archive has no open form to say it in. */}
+      {error && !editing && !adding.open && <p role="alert" className="text-sm text-red-600" data-testid="journey-error">{error}</p>}
+
+      {live.length > 0 && <Card>
         <CardHeader><CardTitle>{T.preview}</CardTitle></CardHeader>
         <p className="mb-3 text-sm text-gray-500">{T.previewHint}</p>
         {pairings.length === 0 ? (
@@ -264,7 +283,7 @@ export default function ProgramJourneyPage() {
           />
         )}
         {relationId && preview.failed && <div className="mt-3"><LoadErrorLine onRetry={preview.reload} testId="journey-preview-error" /></div>}
-      </Card>
+      </Card>}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">

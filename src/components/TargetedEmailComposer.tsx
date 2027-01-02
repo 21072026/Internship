@@ -450,7 +450,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
         }}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>{t.mentorEmail.recipients} ({chosen.length}/{total})</CardTitle>
@@ -468,7 +468,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
                   data-testid="email-pairs-filter"
                   value={pairs}
                   onChange={(e) => setPairs(e.target.value as PairFilter)}
-                  className="min-w-full flex-1 sm:min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+                  className="min-w-full flex-1 sm:min-w-0 lg:min-w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
                 >
                   <option value="ACTIVE">{t.mentorEmail.pairsRunning}</option>
                   <option value="COMPLETED">{t.mentorEmail.pairsEnded}</option>
@@ -480,7 +480,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
                     data-testid="email-program-filter"
                     value={program}
                     onChange={(e) => setProgram(e.target.value)}
-                    className="min-w-full flex-1 sm:min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+                    className="min-w-full flex-1 sm:min-w-0 lg:min-w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
                   >
                     <option value="">{t.mentorEmail.program}: {t.mentorEmail.programAll}</option>
                     {programOptions.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

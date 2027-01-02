@@ -20,7 +20,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { EMPLOYMENT_ATTRIBUTIONS } from '@/lib/placementKind';
-import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, type InvoiceState, type ManualInvoiceState } from '@/lib/placementRule';
+import { formatMinorAmount } from '@/lib/money';
+import { INVOICE_STATES, effectiveAttribution, nextInvoiceStates, type InvoiceState, type ManualInvoiceState } from '@/lib/placementRule';
 import type { PlacementRow } from '@/lib/placementQuery';
 import { useMay } from '@/lib/adminTierClient';
 import { useSave } from '@/lib/useSave';
@@ -271,7 +272,7 @@ export default function PlacementsPage() {
         )}
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700">
           <table role="table" className="stack-table sticky-actions min-w-full text-sm" data-testid="placements-table">
-            <thead role="rowgroup" className="text-left text-xs uppercase text-gray-500 dark:text-gray-400">
+            <thead role="rowgroup" className="text-left text-xs text-gray-500 dark:text-gray-400">
               <tr role="row">
                 <SortTh sort={sort} by="placedAt" role="columnheader" scope="col" className="px-3 py-2">{p.columns.placedAt}</SortTh>
                 <SortTh sort={sort} by="mentee" role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentee}</SortTh>
@@ -330,7 +331,7 @@ export default function PlacementsPage() {
                       <span className="block text-xs text-gray-500 dark:text-gray-400">{t.employmentAttribution.notStated}</span>
                     ))}
                   </td>
-                  <td role="cell" data-label={p.columns.fee} className="whitespace-nowrap px-3 py-2">{formatMinor(row.feeMinor, row.feeCurrency) || '—'}</td>
+                  <td role="cell" data-label={p.columns.fee} className="whitespace-nowrap px-3 py-2">{row.feeMinor != null && row.feeCurrency ? formatMinorAmount(row.feeMinor, row.feeCurrency, locale) : '—'}</td>
                   <td role="cell" data-label={p.columns.invoiceState} className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-1">
                       <Badge variant={STATE_VARIANT[row.invoiceState] ?? 'default'} data-testid="placement-invoice-state">

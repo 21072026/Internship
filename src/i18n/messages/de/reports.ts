@@ -2,6 +2,8 @@ import type en from '../en/reports.ts';
 
 const messages: typeof en = {
   activityReport: {
+    person: 'Person',
+    lastLogin: 'Letzte Anmeldung',
     title: 'Mentee-Aktivität',
     mentorSubtitle: 'Was deine Mentees zuletzt gemacht haben',
     adminSubtitle: 'Aktivität über alle Mentees hinweg',
@@ -694,7 +696,7 @@ const messages: typeof en = {
     subtitle: 'Wo Teilnehmende nach dem Programm gelandet sind, immer neben der Zahl derer, über die wir es wirklich wissen.',
     link: 'Verbleib',
     from: 'Abgeschlossen vom',
-    to: 'bis',
+    to: 'Abgeschlossen bis',
     print: 'Bericht drucken',
     setupTitle: 'Verbleibsumfrage',
     setupNone: 'Noch nicht eingerichtet. Ein Klick legt eine Umfrage mit drei Fragen an und verschickt sie automatisch einige Tage nach Abschluss einer Begleitung.',

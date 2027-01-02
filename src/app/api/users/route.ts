@@ -17,6 +17,7 @@ import { accountState } from '@/lib/accountState';
 import { getMentorAvailability } from '@/lib/mentorAvailability';
 import type { Prisma } from '@prisma/client';
 import { isTagMode, parseTagIds } from '@/lib/tags';
+import { mentorHours } from '@/lib/mentorHours';
 import { pickerLimit, pickerRoles } from '@/lib/userPickerQuery';
 import { searchWhere } from '@/lib/searchText';
 import { withRealEmails } from '@/lib/shownAddresses';
@@ -70,6 +71,15 @@ const SELECTS = {
     role: true,
     mentorCapacity: true,
     acceptingMentees: true,
+  },
+  // The overview of mentors' hours (/admin/availability): the rows are summed
+  // up by mentorHours() and never sent themselves.
+  hours: {
+    id: true,
+    fullName: true,
+    timezone: true,
+    availabilitySlots: { select: { startTime: true, endTime: true, date: true } },
+    availabilityExceptions: { select: { startDate: true, endDate: true } },
   },
 } as const;
 
@@ -331,6 +341,15 @@ export async function GET(request: Request) {
           }),
           ...(total === null ? {} : { total, limit }),
         });
+      }
+
+      if (view === 'hours') {
+        const mentors = await prisma.user.findMany({
+          where: withinTenant<Prisma.UserWhereInput>({ AND: [where, { role: 'MENTOR' }] }, tenant),
+          select: SELECTS.hours,
+          orderBy: { fullName: 'asc' },
+        });
+        return NextResponse.json({ users: mentors.map((m) => ({ id: m.id, fullName: m.fullName, ...mentorHours(m) })) });
       }
 
       // Pagination is opt-in — applied only when `page` is passed, the same

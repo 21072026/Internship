@@ -614,7 +614,7 @@
       "reason": "PATCH first checks user.findFirst(withinTenant({ id }, tenant)) and 404s another tenant's user (far above the flagged lines); the later User.findUnique and both User.update calls key on that same tenant-checked id."
     },
     "src/app/api/users/route.ts": {
-      "count": 2,
+      "count": 1,
       "reason": "User.findMany/count use `where`/`pickerWhere` built with withinTenant(..., tenant) a few dozen lines above; the MentorshipRelation.groupBy keys on mentorId in the ids of that tenant-scoped user list."
     },
     "src/app/api/v1/candidates/[id]/route.ts": {

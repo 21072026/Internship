@@ -365,7 +365,7 @@ export function CompanyDetailView({
       {todos}
       {accountNotes && <AccountNotesCard companyId={company.id} {...accountNotes} labels={d.accountNotes} />}
 
-      <div className={`mb-6 grid grid-cols-1 gap-6 ${showNeeds ? 'lg:grid-cols-2' : ''}`}>
+      <div className={`mb-6 grid grid-cols-1 items-start gap-6 ${showNeeds ? 'lg:grid-cols-2' : ''}`}>
         <Card>
           <CardHeader>
             <CardTitle>{d.sections.interactions}</CardTitle>
@@ -458,8 +458,9 @@ export function CompanyDetailView({
         </Card>
       )}
 
-      {/* Sales channels (#2408): where this merchant sells and ships. */}
-      <Card className="mb-6" data-testid="company-detail-channels">
+      {/* Sales channels (#2408): where this merchant sells and ships. A product without a
+          sales surface asks nobody that; what an import wrote there still shows. */}
+      {(accountOwner || data.company.channels.length > 0) && <Card className="mb-6" data-testid="company-detail-channels">
         <CardHeader>
           <CardTitle>{d.channels.title}</CardTitle>
         </CardHeader>
@@ -478,7 +479,7 @@ export function CompanyDetailView({
             ))}
           </ul>
         )}
-      </Card>
+      </Card>}
 
       {/* Contact permission and its evidence (#2577, docs/contact-permission.md). */}
       <Card className="mb-6" data-testid="company-detail-permission">

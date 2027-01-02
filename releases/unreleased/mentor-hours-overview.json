@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **Mentor hours at a glance** (#5131). `/admin/availability` lists every active mentor with their weekly hours, who is away today and who has none (`GET /api/users?view=hours`, `mentorHours()`); a name opens the editor. The four report pages share one period row (`PeriodFields`), announcements and the mentee mail form lose their empty boxes.",
+  "notes": {
+    "en": [
+      "Mentor availability opens with a list: who offers how many hours, who is away, and who has no hours yet.",
+      "Report pages show the period, its two dates and the cohort in one row."
+    ],
+    "tr": [
+      "Mentor müsaitliği bir listeyle açılıyor: kim haftada kaç saat veriyor, kim izinde, kimin hiç saati yok.",
+      "Rapor sayfalarında dönem, iki tarihi ve kohort tek satırda."
+    ],
+    "de": [
+      "Die Verfügbarkeit der Mentoren beginnt mit einer Liste: wer wie viele Stunden anbietet, wer abwesend ist und wer noch keine Zeiten hat.",
+      "Berichtsseiten zeigen Zeitraum, beide Daten und Kohorte in einer Zeile."
+    ]
+  }
+}

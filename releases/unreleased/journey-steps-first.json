@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Journey steps before the form** (#5131). `/admin/programs/[id]/journey` opens with its steps; adding waits behind a button (`NewItemCard`) and editing scrolls to and focuses the form (`useFormInView()`, also on roster feeds). A company page shows the sales channels card only where the product sells, or where channels are recorded.",
+  "notes": {
+    "en": [
+      "A programme's journey opens with its steps; the form for a new one waits behind a button.",
+      "Editing a step or a roster feed takes you straight to its form."
+    ],
+    "tr": [
+      "Program akışı adımlarla açılıyor; yeni adım formu bir düğmenin arkasında.",
+      "Bir adımı ya da kişi listesi beslemesini düzenlerken doğrudan formuna gidiyorsun."
+    ],
+    "de": [
+      "Der Programmablauf beginnt mit den Schritten; das Formular für einen neuen öffnet sich per Schaltfläche.",
+      "Beim Bearbeiten eines Schritts oder eines Personen-Feeds landest du direkt im Formular."
+    ]
+  }
+}

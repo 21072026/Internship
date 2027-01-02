@@ -126,7 +126,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone, only }: {
     return <May permission="company.write"><div className="mt-3"><Button size="sm" variant="outline" aria-expanded={false} onClick={() => setOpen(true)} data-testid="interview-schedule-open">{text.schedulePick}</Button></div></May>;
   }
   return (
-    <div className="mt-3 space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="interview-schedule-form">
+    <div className="mt-3 w-full space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="interview-schedule-form">
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{text.schedulePick}</p>
       <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
         {slots.map((slot) => (
@@ -377,8 +377,10 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
                 {item.status === 'APPROVED' && (
                   <>
                     <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{text.pipelineRecommendation}</p>
+                    <div className="flex flex-wrap items-start gap-x-2">
                     <ScheduleForm only={items.filter((i) => i.status === 'APPROVED').length === 1} item={item} slots={slots} zone={zone} locale={locale} text={text} onDone={load} />
-                    <div className="mt-2"><CancelForm item={item} text={text} onDone={load} /></div>
+                    <div className="mt-3 has-[[data-testid=interview-cancel-form]]:w-full"><CancelForm item={item} text={text} onDone={load} /></div>
+                    </div>
                   </>
                 )}
                 {item.status === 'SCHEDULED' && item.scheduledAt && (
