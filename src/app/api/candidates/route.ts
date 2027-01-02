@@ -16,7 +16,8 @@ import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule
 import { userOrderBy } from '@/lib/listSort';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { candidateSort, isOverdueFilter, isQuietFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { candidateSort, dueOrderBy } from '@/lib/dueOrder';
+import { isOverdueFilter, isQuietFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { getLastContacts } from '@/lib/lastContact';
 import { pairAttentionWhere } from '@/lib/quietNow';
 import { logger } from '@/lib/logger';
@@ -228,12 +229,27 @@ export async function GET(request: Request) {
       // Named for the filter: a deactivated mentor is in no picker.
       ownerId ? prisma.user.findFirst({ where: withinTenant<Prisma.UserWhereInput>({ id: ownerId, role: { in: ['ADMIN', 'MENTOR'] } }, tenant), select: { id: true, fullName: true } }) : undefined,
     ]);
-    const raw = await prisma.user.findMany({
+    // Newest first, except the unassigned queue, which reads longest-waiting
+    // first (#1440), and a filter about a day, which reads by that day;
+    // `?sort=oldest|newest|name` overrides either.
+    const sort = candidateSort(searchParams.get('sort'), pipelineStatus);
+    const inDueOrder = async () => {
+      // The day is on the relation, and a person may have several: the order comes from there.
+      const due = await prisma.mentorshipRelation.findMany({
+        where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [relSome], mentee: query }, tenant),
+        orderBy: dueOrderBy(pipelineStatus) ?? undefined,
+        select: { menteeId: true },
+      });
+      const everyone = [...new Set(due.map((r) => r.menteeId))];
+      const ids = all ? everyone : everyone.slice((page - 1) * pageSize, page * pageSize);
+      const rows = await prisma.user.findMany({ where: withinTenant({ id: { in: ids } }, tenant), select });
+      const byId = new Map(rows.map((c) => [c.id, c]));
+      return ids.flatMap((id) => byId.get(id) ?? []);
+    };
+    const raw = sort === 'due' ? await inDueOrder() : await prisma.user.findMany({
       where: query,
       select,
-      // Newest first, except the unassigned queue, which reads longest-waiting
-      // first (#1440); `?sort=oldest|newest` overrides either.
-      orderBy: userOrderBy(candidateSort(searchParams.get('sort'), pipelineStatus)),
+      orderBy: userOrderBy(sort),
       ...(all ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
     });
     const candidates = raw.map(normalize);

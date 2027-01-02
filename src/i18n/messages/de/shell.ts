@@ -221,6 +221,8 @@ const messages: typeof en = {
   common: {
     undo: 'Rückgängig',
     filters: 'Filter',
+    selectMatching: 'Ganze Liste auswählen: {n}',
+    selectFirst: 'Die ersten {n} von {total} auswählen',
     moreActions: 'Weitere Aktionen',
     makeCopy: 'Kopieren',
     copyOf: '{name} (Kopie)',
@@ -242,7 +244,7 @@ const messages: typeof en = {
     editedMeanwhileAction: 'Andere Version ersetzen',
     unsavedDiscard: 'Deine Änderung hier ist nicht gespeichert. Verwerfen?',
     unsavedDiscardAction: 'Änderung verwerfen',
-    listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
+    listSort: { label: 'Sortieren', due: 'Frühester Termin zuerst', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
     all: 'Alle',
     chooseFile: 'Datei auswählen',
     noFileChosen: 'Keine Datei ausgewählt',

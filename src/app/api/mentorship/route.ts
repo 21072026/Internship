@@ -8,7 +8,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { salesBookScope } from '@/lib/salesBook';
 import { actorFromSession, can, requirePermission } from '@/lib/authz';
-import { parseListSort, relationOrderBy } from '@/lib/listSort';
+import { relationOrderBy } from '@/lib/listSort';
+import { dueOrderBy, dueSort } from '@/lib/dueOrder';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { z } from 'zod';
@@ -379,12 +380,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ relations: await withOpenEvaluations(await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))))) });
     }
 
+    const sort = dueSort(searchParams.get('sort'), attentionParam);
     const [total, relations] = await Promise.all([
       prisma.mentorshipRelation.count({ where }),
       prisma.mentorshipRelation.findMany({
         where,
         include,
-        orderBy: relationOrderBy(parseListSort(searchParams.get('sort'))),
+        orderBy: sort === 'due' ? dueOrderBy(attentionParam) ?? undefined : relationOrderBy(sort),
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

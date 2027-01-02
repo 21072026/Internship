@@ -400,6 +400,12 @@ test('admin plans one follow-up day for several candidates', async ({ page }) =>
     await prisma.mentorshipRelation.update({ where: { id: relB.id }, data: { nextActionAt: null } });
     expect(await listed('follow-up-late')).toEqual([a.id]);
     expect(await listed('no-follow-up')).toEqual([b.id]);
+    // Two of them read by their day, the longest overdue first; a picked order still wins.
+    await prisma.mentorshipRelation.update({ where: { id: relB.id }, data: { nextActionAt: new Date(Date.now() - 9 * 86_400_000) } });
+    expect(await listed('follow-up-late')).toEqual([b.id, a.id]);
+    expect(await listed('follow-up-late&page=2&pageSize=1')).toEqual([a.id]);
+    expect((await listed('follow-up-late&sort=oldest')).sort()).toEqual([a.id, b.id].sort());
+    await prisma.mentorshipRelation.update({ where: { id: relB.id }, data: { nextActionAt: null } });
     await page.getByTestId('candidates-stage-filter').selectOption('follow-up-late');
     await expect(page.getByTestId('candidates-status-filter-chip')).toContainText('Follow-up overdue');
     await expect(page.getByTestId(`candidate-card-${b.id}`)).toHaveCount(0);

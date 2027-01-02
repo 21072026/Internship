@@ -229,6 +229,8 @@ const messages = {
   common: {
     undo: 'Undo',
     filters: 'Filters',
+    selectMatching: 'Select the whole list: {n}',
+    selectFirst: 'Select the first {n} of {total}',
     moreActions: 'More actions',
     makeCopy: 'Copy',
     copyOf: '{name} (copy)',
@@ -250,7 +252,7 @@ const messages = {
     editedMeanwhileAction: 'Replace their version',
     unsavedDiscard: 'What you changed here is not saved. Discard it?',
     unsavedDiscardAction: 'Discard changes',
-    listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
+    listSort: { label: 'Sort by', due: 'Earliest due day first', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
     all: 'All',
     chooseFile: 'Choose file',
     noFileChosen: 'No file chosen',

@@ -39,9 +39,6 @@ export async function setAccountOwner(orgId: string, companyId: string, ownerId:
   return { ok: true, changed: true, owner };
 }
 
-/** One screen of accounts; the list page's largest page size. */
-export const MAX_OWNER_BATCH = 100;
-
 /** The same for several accounts at once; `changed` names the ones that had another owner. */
 export async function setAccountOwners(
   orgId: string,

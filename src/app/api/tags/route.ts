@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
-import { resolveOrgId } from '@/lib/orgScope';
+import { settingsOrgOf } from '@/lib/settingsOrg';
 import { z } from 'zod';
 import { logActivity } from '@/lib/activity';
 import { MAX_TAGS_PER_ORG, isValidTagName, normalizeTagName, tagKey } from '@/lib/tags';
@@ -20,8 +20,7 @@ export async function GET(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {
-    const orgId = resolveOrgId(session);
-    if (!orgId) return NextResponse.json({ tags: [] });
+    const orgId = await settingsOrgOf(session);
     const tags = await prisma.tag.findMany({
       where: { orgId },
       orderBy: { name: 'asc' },
@@ -48,8 +47,7 @@ export async function POST(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {
-    const orgId = resolveOrgId(session);
-    if (!orgId) return NextResponse.json({ error: 'No organization' }, { status: 400 });
+    const orgId = await settingsOrgOf(session);
 
     const parsed = createSchema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success || !isValidTagName(parsed.data.name)) {

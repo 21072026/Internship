@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An imported list can be tagged in one step**: after an import, everyone it created gets one tag, new or existing, with a link to exactly those people.",
+  "notes": {
+    "en": [
+      "After an import you can give all new people one tag and open the list of exactly them."
+    ],
+    "tr": [
+      "İçe aktarmadan sonra yeni gelen herkese tek adımda ortak bir etiket verebilir, listede yalnızca onları açabilirsin."
+    ],
+    "de": [
+      "Nach einem Import kannst du allen neuen Personen in einem Schritt einen Tag geben und genau sie in der Liste öffnen."
+    ]
+  }
+}

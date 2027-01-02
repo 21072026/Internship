@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { TagImported } from '@/components/admin/TagImported';
 import { accessResult } from '@/lib/accessResult';
 import { adminFailure } from '@/lib/adminFailure';
 import { useVertical } from '@/lib/verticalClient';
@@ -76,6 +77,7 @@ export function AfterImport({ ids, access, paired = false }: {
         {done.updated + done.skipped + done.failed > 0 ? accessResult(t.candidates, done) : ''}
       </p>
       {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      <TagImported ids={ids} />
     </section>
   );
 }

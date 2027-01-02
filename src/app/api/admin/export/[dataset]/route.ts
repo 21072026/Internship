@@ -124,7 +124,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         // Every matching candidate, every page — the screen's filters, with all=1.
         const res = await internal(candidatesGET, request, '/api/candidates', { all: '1' });
         if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
-        const sheet = candidatesSheet(res.body.candidates ?? [], label, t.fileText, verticalHasCapability(await verticalFor(orgId ?? ''), 'mentorship'));
+        const programme = verticalHasCapability(await verticalFor(orgId ?? ''), 'mentorship');
+        // The estimate is not part of the list's answer, so the file reads it itself.
+        const values = programme ? [] : await prisma.relationValue.findMany({
+          where: withinTenant({ relation: { status: 'ACTIVE' as const } }, await tenantWhere(session)),
+          select: { relationId: true, valueMinor: true, currency: true },
+        });
+        const sheet = candidatesSheet(res.body.candidates ?? [], label, t.fileText, programme, new Map(values.map((v) => [v.relationId, v])));
         if (new URL(request.url).searchParams.get('format') === 'csv') {
           return csvFile(dataset, toCsv(sheet, locale));
         }

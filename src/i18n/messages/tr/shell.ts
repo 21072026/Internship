@@ -221,6 +221,8 @@ const messages: typeof en = {
   common: {
     undo: 'Geri al',
     filters: 'Filtreler',
+    selectMatching: 'Listenin tamamını seç: {n}',
+    selectFirst: 'İlk {n} kaydı seç (toplam {total})',
     moreActions: 'Diğer işlemler',
     makeCopy: 'Kopyala',
     copyOf: '{name} (kopya)',
@@ -242,7 +244,7 @@ const messages: typeof en = {
     editedMeanwhileAction: 'Onun sürümünü değiştir',
     unsavedDiscard: 'Burada yaptığın değişiklik kaydedilmedi. Atılsın mı?',
     unsavedDiscardAction: 'Değişikliği at',
-    listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
+    listSort: { label: 'Sırala', due: 'Günü en erken olan önce', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
     all: 'Tümü',
     chooseFile: 'Dosya seç',
     noFileChosen: 'Dosya seçilmedi',

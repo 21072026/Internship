@@ -20,6 +20,13 @@ const messages: typeof en = {
       sources: 'Kaynaklar',
     },
     person: {
+      value: 'Aylık tahmini değer',
+      currency: 'Para birimi',
+      expectedClose: 'Beklenen kapanış',
+      source: 'Kaynak',
+      tags: 'Etiketler',
+      added: 'Eklenme',
+      followUpNote: 'Takip notu',
       lastContact: 'Son temas (UTC)',
       name: 'Ad soyad',
       email: 'E-posta',

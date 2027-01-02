@@ -28,7 +28,9 @@ import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { Select } from '@/components/ui/Select';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { ListSortSelect } from '@/components/ListSortSelect';
-import { parseListSort } from '@/lib/listSort';
+import { SelectMatching } from '@/components/admin/SelectMatching';
+import { LIST_SORTS } from '@/lib/listSort';
+import { dueOrderBy, dueSort } from '@/lib/dueOrder';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { DoubledMentors } from '@/components/admin/DoubledMentors';
 import { SavedViews } from '@/components/SavedViews';
@@ -50,7 +52,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { FollowUpChip } from '@/components/FollowUpChip';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OWNER_OFF_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
-import { ENDING_FILTER, daysUntilEnd, originalDurationMonths } from '@/lib/relationEnding';
+import { BULK_EXTEND_MAX, ENDING_FILTER, daysUntilEnd, originalDurationMonths } from '@/lib/relationEnding';
 import { useSave } from '@/lib/useSave';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { ExtendPairsBar } from '@/components/admin/ExtendPairsBar';
@@ -220,9 +222,9 @@ export default function MentorshipPage() {
   // The plan's active-mentorship cap renders the upgrade prompt (#1745).
   const [formGate, setFormGate] = useState<GateInfo | null>(null);
   // Filters and page live in the address (docs/lists.md).
-  const { values, set, page, setPage } = useListState({ status: 'ALL', attention: '', agreement: '', program: '', search: '', sort: 'newest', page: '1' });
+  const { values, set, page, setPage } = useListState({ status: 'ALL', attention: '', agreement: '', program: '', search: '', sort: '', page: '1' });
   const { search, program: programFilter } = values;
-  const sort = parseListSort(values.sort);
+  const sort = dueSort(values.sort, values.attention);
   // ACTIVE is the coarse live status (paused included); COMPLETED, PAUSED and
   // ENDED are lifecycle states (#1774) — a completion is never an early end.
   const statusFilter = knownValue<StatusFilter>(values.status, STATUS_FILTERS, 'ALL');
@@ -233,7 +235,6 @@ export default function MentorshipPage() {
   const [toExtend, setToExtend] = useState<string[]>([]);
   const extending = useMay('relation.write') && wholeOrg && (attentionFilter === ENDING_FILTER || programFilter !== '');
   const endingIds = relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id);
-  const ticked = toExtend.filter((id) => endingIds.includes(id));
   useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
@@ -271,6 +272,11 @@ export default function MentorshipPage() {
     ...(programFilter ? { program: programFilter } : {}),
     sort,
   }).toString();
+
+  // What was ticked under one filter is not acted on under another.
+  useEffect(() => setToExtend([]), [listQuery]);
+  // Only live pairs are extended, so the whole list is offered where it holds no others.
+  const onlyLive = statusFilter === 'ACTIVE' || attentionFilter === ENDING_FILTER;
 
   const beginRequest = useLatestRequest();
   const fetchRelations = useCallback(async () => {
@@ -893,7 +899,7 @@ export default function MentorshipPage() {
           placeholder={t.mentorships.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
-        <ListSortSelect value={sort} onChange={(v) => set({ sort: v })} testId="mentorship-sort" />
+        <ListSortSelect value={sort} due={dueOrderBy(attentionFilter) !== null} onChange={(v) => set({ sort: v === 'due' ? '' : v })} testId="mentorship-sort" />
       </div>
       <div className="mb-4">
         <SavedViews
@@ -907,7 +913,7 @@ export default function MentorshipPage() {
               attention: f.attentionFilter || '',
               agreement: f.agreementFilter || '',
               program: f.programFilter || '',
-              sort: parseListSort(f.sort),
+              sort: LIST_SORTS.find((s) => s === f.sort) ?? '',
             })
           }
         />
@@ -940,7 +946,8 @@ export default function MentorshipPage() {
       ) : (() => {
         return (
         <div className="space-y-4">
-          {extending && endingIds.length > 0 && <ExtendPairsBar ids={endingIds} selected={ticked} onSelect={setToExtend} onDone={fetchRelations} />}
+          {extending && endingIds.length > 0 && <ExtendPairsBar ids={endingIds} selected={toExtend} onSelect={setToExtend} onDone={fetchRelations}
+            rest={onlyLive && <SelectMatching path="/api/mentorship" query={() => new URLSearchParams(listQuery)} rows="relations" ids={endingIds} selected={toExtend} total={total} max={BULK_EXTEND_MAX} onSelect={setToExtend} />} />}
           {relations.map((rel) => (
             <Card key={rel.id} data-testid={`mentorship-row-${rel.id}`}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -950,8 +957,8 @@ export default function MentorshipPage() {
                       <input
                         type="checkbox"
                         aria-label={rel.mentee.fullName}
-                        checked={ticked.includes(rel.id)}
-                        onChange={() => setToExtend(ticked.includes(rel.id) ? ticked.filter((id) => id !== rel.id) : [...ticked, rel.id])}
+                        checked={toExtend.includes(rel.id)}
+                        onChange={() => setToExtend(toExtend.includes(rel.id) ? toExtend.filter((id) => id !== rel.id) : [...toExtend, rel.id])}
                         data-testid={`extend-pick-${rel.id}`}
                       />
                     )}

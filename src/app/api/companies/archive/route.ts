@@ -6,6 +6,7 @@ import { logAdminChange } from '@/lib/activity';
 import { withRequestScope } from '@/lib/requestContext';
 import { withTenantScope } from '@/lib/orgContext';
 import { requiredOrgTenant, tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { OPEN_POSITION_STATUS } from '@/lib/openPositions';
 
 // Several companies into the archive, or back out: the list after a trade fair
@@ -14,7 +15,7 @@ import { OPEN_POSITION_STATUS } from '@/lib/openPositions';
 // company of another tenant is skipped like one that does not exist.
 
 const bodySchema = z.object({
-  companyIds: z.array(z.string().min(1).max(191)).min(1).max(100),
+  companyIds: z.array(z.string().min(1).max(191)).min(1).max(COMPANY_BATCH_MAX),
   archived: z.boolean(),
 });
 

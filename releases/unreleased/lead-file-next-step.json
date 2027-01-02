@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **The candidate and lead file says what is planned next**: CSV and Excel now carry the source, tags, day added, follow-up day and note; for a sales team also the estimated monthly value, its currency and the expected close.",
+  "notes": {
+    "en": [
+      "The candidate and lead download now includes source, tags, the day added, and the next follow-up with its note. Sales teams also get the estimated monthly value and the expected close."
+    ],
+    "tr": [
+      "Aday ve müşteri adayı dosyasında artık kaynak, etiketler, eklenme günü ve sıradaki takip notuyla birlikte yer alıyor. Satış ekipleri aylık tahmini değeri ve beklenen kapanışı da görüyor."
+    ],
+    "de": [
+      "Der Download der Kandidaten und Leads enthält jetzt Quelle, Tags, den Tag der Aufnahme und die nächste Wiedervorlage mit Notiz. Vertriebsteams sehen auch den geschätzten Monatswert und den erwarteten Abschluss."
+    ]
+  }
+}
