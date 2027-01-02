@@ -332,9 +332,18 @@ test('the queue schedules an interview with its length, its room and the people 
     data: { orgId: org.id, companyId: company.id, requisitionId: role.id, menteeId: menteeUser.id, status: 'APPROVED', proposedSlots: [SLOT_B] },
     select: { id: true },
   });
+  // A second one waits too: the forms stay closed until one is asked for.
+  const otherRole = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Loop Other ${stamp}`, openings: 1, requiredSkills: [] }, select: { id: true } });
+  const waiting = await prisma.interviewRequest.create({
+    data: { orgId: org.id, companyId: company.id, requisitionId: otherRole.id, menteeId: menteeUser.id, status: 'APPROVED', proposedSlots: [SLOT_B] },
+    select: { id: true },
+  });
   await signInAsFreshUser(page, emails.admin, PW, '/admin');
   await gotoSettled(page, '/admin/interview-requests?status=APPROVED');
   const card = page.getByTestId(`interview-request-${request.id}`);
+  await expect(page.getByTestId(`interview-request-${waiting.id}`)).toBeVisible();
+  await expect(page.getByTestId('interview-schedule-form')).toHaveCount(0);
+  await card.getByTestId('interview-schedule-open').click();
   await card.getByTestId('meeting-duration-select').selectOption('60');
   await card.getByTestId('interview-meet-link').fill('http://not-secure.example/room');
   await card.getByTestId('interview-scored').check();

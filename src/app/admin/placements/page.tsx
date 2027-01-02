@@ -342,7 +342,7 @@ export default function PlacementsPage() {
                       <div className="mt-1 text-xs text-gray-500 dark:text-gray-400" data-testid="placement-invoiced">{[row.invoiceRef, row.invoicedAt && formatDate(row.invoicedAt, locale)].filter(Boolean).join(' · ')}</div>
                     )}
                   </td>
-                  <td role="cell" data-label={p.columns.actions} className="px-3 py-2">
+                  <td role="cell" data-label={p.columns.actions} data-empty={!mayBill || nextInvoiceStates(row.invoiceState, !!row.reversedAt).length === 0 || undefined} className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {(mayBill ? nextInvoiceStates(row.invoiceState, !!row.reversedAt) : []).map((to) => (
                         <button

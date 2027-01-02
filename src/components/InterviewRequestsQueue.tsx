@@ -64,12 +64,15 @@ type Text = ReturnType<typeof useT>['interviewRequests'];
 // The approver picks one of the company's slots — or another time, saying so —
 // on a named clock, optionally names the company's interviewers, and the
 // server creates the Meeting (#1844). Every time shown here carries its zone.
-function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
+function ScheduleForm({ item, slots, zone, locale, text, onDone, only }: {
+  /** The one request waiting for a time: its form is open. Among several each opens on its button, so the list stays a list. */
+  only: boolean;
   item: Item; slots: string[]; zone: string; locale: string; text: Text; onDone: () => Promise<void>;
 }) {
   const t = useT();
   // The server refuses a time that has passed (#4186); do not offer it either.
   const passed = (slot: string) => new Date(slot).getTime() < Date.now();
+  const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<string>(() => slots.find((slot) => !passed(slot)) ?? 'other');
   const [other, setOther] = useState('');
   const [timeZone, setTimeZone] = useState(zone);
@@ -119,6 +122,9 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       setBusy(false);
     }
   };
+  if (!only && !open) {
+    return <May permission="company.write"><div className="mt-3"><Button size="sm" variant="outline" aria-expanded={false} onClick={() => setOpen(true)} data-testid="interview-schedule-open">{text.schedulePick}</Button></div></May>;
+  }
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="interview-schedule-form">
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{text.schedulePick}</p>
@@ -371,7 +377,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
                 {item.status === 'APPROVED' && (
                   <>
                     <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{text.pipelineRecommendation}</p>
-                    <ScheduleForm item={item} slots={slots} zone={zone} locale={locale} text={text} onDone={load} />
+                    <ScheduleForm only={items.filter((i) => i.status === 'APPROVED').length === 1} item={item} slots={slots} zone={zone} locale={locale} text={text} onDone={load} />
                     <div className="mt-2"><CancelForm item={item} text={text} onDone={load} /></div>
                   </>
                 )}

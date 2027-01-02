@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**A missing page keeps the menu.** An old link, or a page of the other product, in the admin, mentor and portal areas answers inside the shell instead of with the public site's 404. While the server holds back customer mail, the outbox no longer offers \"Send now\" and \"Schedule\", which were refused on every click.",
+  "notes": {
+    "en": [
+      "A page that does not exist keeps your menu in view, so you are one click from where you were going"
+    ],
+    "tr": [
+      "Bulunamayan bir sayfada menün artık kaybolmuyor; gitmek istediğin yere tek tıkla geçersin"
+    ],
+    "de": [
+      "Bei einer Seite, die es nicht gibt, bleibt dein Menü stehen; du bist einen Klick vom Ziel entfernt"
+    ]
+  }
+}

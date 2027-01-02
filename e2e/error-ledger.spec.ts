@@ -121,3 +121,17 @@ test('the same error on several pages is one row, and resolving it resolves them
   await expect(item).toHaveCount(0);
   expect(await prisma.errorGroup.count({ where: { id: { in: ids }, resolvedAt: null } })).toBe(0);
 });
+
+test('a page that answers "not found" is not reported as an error', async ({ page }) => {
+  await signInAsFreshUser(page, operator, PW, '/admin');
+  const reported: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/telemetry/errors')) reported.push(r.postData() ?? ''); });
+  // A module of the other product: the 404 is thrown inside a streamed boundary.
+  await gotoSettled(page, '/admin/affiliates/applications');
+  await expect(page.getByTestId('shell-not-found')).toBeVisible();
+  // Still inside the admin area: its menu is there, and the way out is its dashboard.
+  await expect(page.getByTestId('not-found-back')).toHaveAttribute('href', '/admin');
+  await expect(page.locator('#main-content').getByTestId('public-footer')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  expect(reported).toEqual([]);
+});
