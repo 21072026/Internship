@@ -15,6 +15,8 @@ import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useT } from '@/i18n/client';
 import { changedFields } from '@/lib/changedFields';
+import { REQUISITION_SKILL_LIMITS } from '@/lib/skills';
+import { SkillsField } from '@/components/ui/SkillsField';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The one project create/edit form (#2270).
@@ -62,7 +64,7 @@ export interface ProjectFormInitial {
 export const TERMS_NONE = '__none__';
 
 const blank = {
-  name: '', description: '', technologies: '', repoUrl: '', demoUrl: '', boardUrl: '',
+  name: '', description: '', technologies: [] as string[], repoUrl: '', demoUrl: '', boardUrl: '',
   status: 'ACTIVE', isPublic: false, goals: '', startDate: '', endDate: '', contributorTerms: '',
 };
 
@@ -71,7 +73,7 @@ function valuesFrom(p?: ProjectFormInitial | null) {
   return {
     name: p.name,
     description: p.description ?? '',
-    technologies: (p.technologies ?? []).join(', '),
+    technologies: p.technologies ?? [],
     repoUrl: p.repoUrl ?? '',
     demoUrl: p.demoUrl ?? '',
     boardUrl: p.boardUrl ?? '',
@@ -143,7 +145,7 @@ export function ProjectForm({
   const payloadOf = (form: ReturnType<typeof valuesFrom>) => {
     const payload: Record<string, unknown> = {
       description: form.description,
-      technologies: form.technologies.split(',').map((s) => s.trim()).filter(Boolean),
+      technologies: form.technologies,
       repoUrl: form.repoUrl,
       demoUrl: form.demoUrl,
       boardUrl: form.boardUrl,
@@ -241,7 +243,16 @@ export function ProjectForm({
           <Textarea id="project-form-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
             rows={3} maxLength={5000} showCounter />
         </div>
-        <Input label={t.projects.technologies} hint={t.projects.techHint} value={form.technologies} onChange={(e) => setForm({ ...form, technologies: e.target.value })} />
+        <SkillsField
+          label={t.projects.technologies}
+          hint={t.projects.techHint}
+          value={form.technologies}
+          // The field commits what is typed when it is left, in the same moment another one changes.
+          onChange={(technologies) => setForm((now) => ({ ...now, technologies }))}
+          testId="project-technologies"
+          max={REQUISITION_SKILL_LIMITS.maxSkills}
+          maxLength={REQUISITION_SKILL_LIMITS.maxSkillLength}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label={t.projects.repoUrl} type="url" placeholder="https://github.com/..." value={form.repoUrl} onChange={(e) => setForm({ ...form, repoUrl: e.target.value })} />
           <Input label={t.projects.demoUrl} type="url" placeholder="https://..." value={form.demoUrl} onChange={(e) => setForm({ ...form, demoUrl: e.target.value })} />

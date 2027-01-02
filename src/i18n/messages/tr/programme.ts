@@ -75,7 +75,7 @@ const messages: typeof en = {
     name: 'Ad',
     description: 'Açıklama',
     technologies: 'Teknolojiler',
-    techHint: 'Virgülle ayır, ör. React, Node.js, Docker',
+    techHint: 'Birini yaz ve Enter’a bas, ör. React, Node.js, Docker. Yapıştırdığın liste kendiliğinden bölünür.',
     repoUrl: 'Repo bağlantısı',
     demoUrl: 'Demo bağlantısı',
     boardUrl: 'Pano / takip URL',

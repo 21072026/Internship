@@ -60,6 +60,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { keep, PICKED_RECIPIENTS } from '@/lib/keptInTab';
 import { PeopleTodoPanel } from '@/components/admin/PeopleTodoPanel';
+import { SkillFilterInput } from '@/components/admin/SkillFilterInput';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useOptions } from '@/lib/useOptions';
@@ -588,13 +589,7 @@ export default function CandidatesPage() {
           </div>
           {/* A lead has no skills, graduation year or project; a saved view or link that still carries one stays clearable. */}
           {(!isMarketing || skillFilter) && (
-            <Input
-              data-testid="candidates-skill-filter"
-              aria-label={t.candidates.skillsPlaceholder}
-              placeholder={t.candidates.skillsPlaceholder}
-              value={skillFilter}
-              onChange={(e) => setFilter({ skills: e.target.value })}
-            />
+            <SkillFilterInput value={skillFilter} onChange={(skills) => setFilter({ skills })} />
           )}
           {(!isMarketing || yearFilter) && (
             <Select

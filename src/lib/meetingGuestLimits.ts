@@ -9,3 +9,6 @@
 // blast radius: an authenticated user can otherwise turn "schedule a meeting"
 // into a mailer for an arbitrary list. Well above any real meeting.
 export const MAX_GUESTS_PER_MEETING = 20;
+
+/** Interviewers a company may bring to one interview. */
+export const MAX_INTERVIEW_GUESTS = 5;

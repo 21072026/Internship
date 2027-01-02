@@ -76,6 +76,8 @@ const messages: typeof en = {
     'announcement.cancel': 'Duyuru iptal edildi',
     'announcement.delete': 'Duyuru silindi',
     'announcement.scheduled': 'Duyuru planlandı',
+    'mentor_email.planned': 'Mentee’lere e-posta planlandı',
+    'mentor_email.plan_cancelled': 'Mentee’lere planlanan e-posta iptal edildi',
     'announcement.update': 'Duyuru değişti',
     'api.export.download': 'API ile dışa aktarım indirildi',
     'api.import.candidates': 'API ile kişiler içe aktarıldı',

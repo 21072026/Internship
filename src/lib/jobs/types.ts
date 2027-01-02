@@ -196,6 +196,10 @@ export interface JobPayloadMap {
   /// `announcement:<id>`; dispatchScheduledAnnouncement() claims the row
   /// SCHEDULED → SENDING, so a rerun or a prior cancel sends nothing.
   'announcement.send': { announcementId: string };
+  /// An e-mail to mentees planned for later (src/lib/plannedEmail.ts). Each
+  /// person is passed in one guarded update before their mail, so a rerun goes on
+  /// where the last one stopped; a cancelled plan has no row left to send.
+  'mentor.email': { plannedEmailId: string };
   'notification.email': {
     eventKey: string;
     userId: string;

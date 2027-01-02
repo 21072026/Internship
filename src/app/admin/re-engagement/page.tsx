@@ -7,9 +7,9 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getServerDictionary } from '@/i18n/server';
-import { formatDate } from '@/lib/relativeTime';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { PoolDateField } from '@/components/admin/PoolDateField';
 import { PoolRemoveButton } from '@/components/admin/PoolRemoveButton';
 import { signInHere } from '@/lib/signInHere';
 
@@ -27,7 +27,7 @@ export default async function AdminReEngagementPage() {
   if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') redirect('/');
 
-  const { t, locale } = await getServerDictionary();
+  const { t } = await getServerDictionary();
   const r = t.reEngagement;
   // Bound to the caller's org (#2356) instead of the hand-rolled
   // `...(orgId ? { orgId } : {})` this used to carry: that pattern is not
@@ -72,7 +72,7 @@ export default async function AdminReEngagementPage() {
               {people.map((p) => (
                 <tr role="row" key={p.id} data-testid={`pool-row-${p.id}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0">
                   <td role="cell" className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                    {formatDate(p.reEngageAt!, locale)}
+                    <PoolDateField userId={p.id} day={p.reEngageAt!.toISOString().slice(0, 10)} note={p.reEngageNote} name={p.fullName} />
                     {p.reEngageNotifiedAt && <span className="ml-2 text-xs text-green-600">· {r.notified}</span>}
                   </td>
                   <td role="cell" data-label={t.contributorTermsAdmin.colName} className="px-4 py-3">

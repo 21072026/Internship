@@ -66,6 +66,12 @@ test('pooling needs consent, never moves the retention clock, and one click ends
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Re-engagement');
     await expect(page.getByTestId(`pool-row-${willing.id}`)).toBeVisible();
 
+    // Another day, in the list: a new promise, so the "contacted" mark goes. The note stays.
+    await prisma.user.update({ where: { id: willing.id }, data: { reEngageNotifiedAt: new Date() } });
+    await page.getByTestId(`pool-date-${willing.id}`).fill('2036-09-01');
+    await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { id: willing.id } })).reEngageAt?.toISOString().slice(0, 10)).toBe('2036-09-01');
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: willing.id } })).toMatchObject({ reEngageNote: 'September intake', reEngageNotifiedAt: null });
+
     const list = await (await page.request.get('/api/re-engagement')).json();
     expect((list.people as { id: string }[]).map((p) => p.id)).toContain(willing.id);
 
@@ -127,5 +133,23 @@ test('pooled candidates leave the aging overdue list but stay counted', async ({
     await prisma.mentorshipRelation.delete({ where: { id: relation.id } }).catch(() => {});
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(adminEmail);
+  }
+});
+
+test('a mentor reaches the people they mentor, nobody else', async ({ page }) => {
+  const mentorEmail = uniqueEmail('pool-mentor');
+  const menteeEmail = uniqueEmail('pool-stranger');
+  await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'Pool Mentor');
+  const stranger = await seedUser(menteeEmail, 'x', 'MENTEE', 'Pool Stranger');
+  await grantPoolConsent(stranger.id);
+  await prisma.user.update({ where: { id: stranger.id }, data: { reEngageAt: new Date('2036-09-01') } });
+  try {
+    await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+    expect((await page.request.post('/api/re-engagement', { data: { userId: stranger.id, action: 'leave' } })).status()).toBe(404);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: stranger.id } })).reEngageAt).not.toBeNull();
+  } finally {
+    await prisma.userConsent.deleteMany({ where: { userId: stranger.id } });
+    await cleanupByEmail(menteeEmail);
+    await cleanupByEmail(mentorEmail);
   }
 });

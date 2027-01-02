@@ -8,8 +8,9 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { DelayField } from '@/components/admin/DelayField';
 import { ConditionRow, defaultConditionValue, type ConditionFieldDef, type ConditionValue } from '@/components/admin/ConditionRow';
-import { NUDGE_CHANNELS, NUDGE_EVENT_TRIGGERS, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
+import { MAX_DELAY_MINUTES, NUDGE_CHANNELS, NUDGE_EVENT_TRIGGERS, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
@@ -192,11 +193,7 @@ export function NudgeEditor({
           </select>
         </label>
         {draft.trigger.kind === 'event' && (
-          <label className="block text-sm">
-            <span className="font-medium text-gray-700 dark:text-gray-300">{t.nudges.delay}</span>
-            <input type="number" min={0} max={43200} className={input} value={draft.delayMinutes}
-              onChange={(e) => set('delayMinutes', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} />
-          </label>
+          <DelayField label={t.nudges.delay} max={MAX_DELAY_MINUTES} value={draft.delayMinutes} onChange={(minutes) => set('delayMinutes', minutes)} testId="nudge-delay" />
         )}
       </div>
 

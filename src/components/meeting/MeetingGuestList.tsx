@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useToast } from '@/components/ui/Toast';
-import { GuestInviteField, type PendingGuest } from '@/components/meeting/GuestInviteField';
+import { GuestInviteField, guestBoxEmpty, type PendingGuest } from '@/components/meeting/GuestInviteField';
 import { MAX_GUESTS_PER_MEETING } from '@/lib/meetingGuestLimits';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
@@ -39,10 +39,7 @@ export function MeetingGuestList({ meetingId, guests: loaded, editable = false }
   const toast = useToast();
   const [guests, setGuests] = useState(loaded);
   const [adding, setAdding] = useState(false);
-  const [pending, setPendingState] = useState<PendingGuest[]>([]);
-  // Read by invite() right after the field commits its draft, before a re-render.
-  const latest = useRef<PendingGuest[]>([]);
-  const setPending = (next: PendingGuest[]) => { latest.current = next; setPendingState(next); };
+  const [pending, setPending] = useState<PendingGuest[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => setGuests(loaded), [loaded]);
 
@@ -59,10 +56,8 @@ export function MeetingGuestList({ meetingId, guests: loaded, editable = false }
   };
 
   const invite = async () => {
-    // An address still in the box counts: leaving the field commits it.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (latest.current.length === 0) return;
-    const data = await send('POST', { guests: latest.current });
+    if (!guestBoxEmpty(`meeting-guest-${meetingId}`) || pending.length === 0) return;
+    const data = await send('POST', { guests: pending });
     if (!data) return;
     const invited = data.guests as MeetingGuest[];
     setGuests((prev) => [...prev, ...invited]);
@@ -129,9 +124,7 @@ export function MeetingGuestList({ meetingId, guests: loaded, editable = false }
             testIdPrefix={`meeting-guest-${meetingId}`}
           />
           <div className="flex gap-2">
-            {/* The press must not take the focus: that would commit the draft, and
-                its chip pushes this button away before the click lands. */}
-            <Button size="sm" loading={busy} onMouseDown={(e) => e.preventDefault()} onClick={() => void invite()} data-testid={`meeting-guest-send-${meetingId}`}>{g.send}</Button>
+            <Button size="sm" loading={busy} onClick={() => void invite()} data-testid={`meeting-guest-send-${meetingId}`}>{g.send}</Button>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => { setPending([]); setAdding(false); }}>{t.common.cancel}</Button>
           </div>
         </div>

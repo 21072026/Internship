@@ -59,7 +59,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
     }
     const person = await prisma.user.findFirst({
-      where: withinTenant<Prisma.UserWhereInput>({ id: parsed.data.userId, role: 'MENTEE' }, await tenantWhere(session)),
+      where: withinTenant<Prisma.UserWhereInput>({
+        id: parsed.data.userId,
+        role: 'MENTEE',
+        // The same people the list above shows a mentor.
+        ...(session.user.role === 'MENTOR' ? { menteeRelations: { some: { mentorId: session.user.id } } } : {}),
+      }, await tenantWhere(session)),
       select: { id: true, fullName: true, consentAt: true },
     });
     if (!person) return NextResponse.json({ error: 'Not found' }, { status: 404 });

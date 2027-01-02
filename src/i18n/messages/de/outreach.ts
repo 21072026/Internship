@@ -543,7 +543,7 @@ const messages: typeof en = {
     kindScan: "Täglicher Durchlauf über die Personen des Segments",
     kindEvent: "Wenn etwas passiert",
     event: "Ereignis",
-    delay: "Verzögerung (Minuten)",
+    delay: "Vorher warten (0 = sofort)",
     channel: "Kanal",
     channelEMAIL: "E-Mail",
     channelIN_APP: "In der App",

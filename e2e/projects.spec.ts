@@ -30,6 +30,8 @@ test('a mentor can create and see a project they own', async ({ page }) => {
     await expect(page.getByText('Community Bot')).toBeVisible({ timeout: 10_000 });
     const proj = await prisma.project.findFirst({ where: { ownerUserId: mentor.id } });
     expect(proj?.ownerType).toBe('MENTOR');
+    // Two technologies, although nothing but Create was pressed after typing them.
+    expect(proj?.technologies).toEqual(['Python', 'Docker']);
   } finally {
     await prisma.project.deleteMany({ where: { ownerUserId: mentor.id } });
     await cleanupByEmail(email);

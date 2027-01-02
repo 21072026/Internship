@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "The skill filter of `/admin/candidates` offers the organisation's own skills for the word being typed (`/api/skills/suggest`).",
+  "notes": {
+    "en": [
+      "Candidates: the skill filter suggests the skills your organisation uses."
+    ],
+    "tr": [
+      "Adaylar: beceri süzgeci kurumunda kullanılan becerileri önerir."
+    ],
+    "de": [
+      "Kandidaten: Der Skill-Filter schlägt die Skills vor, die deine Organisation verwendet."
+    ]
+  }
+}

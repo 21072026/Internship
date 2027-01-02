@@ -73,7 +73,7 @@ const messages = {
     name: 'Name',
     description: 'Description',
     technologies: 'Technologies',
-    techHint: 'Comma-separated, e.g. React, Node.js, Docker',
+    techHint: 'Type one and press Enter, e.g. React, Node.js, Docker. A pasted list is split automatically.',
     repoUrl: 'Repository URL',
     demoUrl: 'Demo URL',
     boardUrl: 'Board / tracking URL',

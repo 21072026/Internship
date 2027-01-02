@@ -80,6 +80,8 @@ const messages = {
     'announcement.cancel': 'Announcement cancelled',
     'announcement.delete': 'Announcement deleted',
     'announcement.scheduled': 'Announcement scheduled',
+    'mentor_email.planned': 'E-mail to mentees scheduled',
+    'mentor_email.plan_cancelled': 'Scheduled e-mail to mentees cancelled',
     'announcement.update': 'Announcement changed',
     'api.export.download': 'Export downloaded through the API',
     'api.import.candidates': 'People imported through the API',

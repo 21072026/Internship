@@ -175,6 +175,16 @@ test('a skill with many neighbours shows six and folds the rest', async ({ page 
   await expect(chips.locator(':scope > span')).toHaveCount(8);
 });
 
+test('the skill filter of the candidate list suggests the skills of the organisation', async ({ page }) => {
+  await prisma.skill.create({ data: { orgId, key: `aa-filter-${STAMP}`, labelEn: `Zebrawork ${STAMP}`, labelTr: `Zebrawork ${STAMP}`, labelDe: `Zebrawork ${STAMP}` } });
+  await signInAndSettle(page, emails.admin, PASSWORD, '/admin');
+  await page.goto('/admin/candidates');
+  const filter = page.getByTestId('candidates-skill-filter');
+  await filter.fill('React, zebraw');
+  // The skill already in the filter stays in front of the suggested one.
+  await expect(page.locator(`#candidates-skill-names option[value="React, Zebrawork ${STAMP}"]`)).toHaveCount(1);
+});
+
 test('the review queue tab promotes a term', async ({ page }) => {
   await prisma.unmappedSkillTerm.create({ data: { orgId, normalizedKey: 'quantum knitting', term: 'Quantum Knitting', occurrences: 3 } });
   await signInAndSettle(page, emails.admin, PASSWORD, '/admin');

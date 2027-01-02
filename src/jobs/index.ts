@@ -20,6 +20,7 @@ import { runWebhookDelivery } from '@/lib/webhookDelivery';
 import { runNudgeScan, runNudgeSend } from '@/lib/nudges/evaluate';
 import { runDelayedAutomation } from '@/lib/automation/evaluate';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
+import { sendPlannedEmail } from '@/lib/plannedEmail';
 import { dispatchScheduledAnnouncement } from '@/lib/announcementSend';
 import { runDeferredDelivery, type DeferredDelivery } from '@/lib/notifications/router';
 import { counters } from './summary';
@@ -141,6 +142,11 @@ export function registerAllJobs(): void {
   // one guarded update before the fan-out, so a rerun — or a cancel that won —
   // finds nothing to send.
   registerJob('announcement.send', async (payload) => ({ [await dispatchScheduledAnnouncement(payload.announcementId)]: 1 }), { timeoutMs: 300_000 });
+
+  // An e-mail to mentees planned for later. Passing a person is one guarded
+  // update before their mail: a rerun goes on with the next one, and a plan that
+  // was cancelled has no row left.
+  registerJob('mentor.email', async (payload) => ({ ...(await sendPlannedEmail(payload.plannedEmailId)) }), { timeoutMs: 300_000 });
 
   // A delivery held to the end of quiet hours or a blackout day (#1714).
   // Rerun-safe: a ledger row no longer QUEUED was settled by an earlier run, and

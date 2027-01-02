@@ -108,6 +108,20 @@ test('create → dry run (acts on nobody) → switch on → stage move → run l
   await expect(log.getByText('Notify — done (1 told)')).toBeVisible();
 });
 
+test('a delay is set in days and read back in days', async ({ page }) => {
+  await signInAndSettle(page, seeded.adminEmail, PASSWORD, '/admin');
+  await gotoSettled(page, '/admin/automations');
+  await page.getByTestId('automation-new').click();
+  const editor = page.getByTestId('automation-editor');
+  await editor.getByTestId('automation-name').fill('Later reminder');
+  await editor.getByTestId('automation-delay-unit').selectOption('day');
+  await editor.getByTestId('automation-delay').fill('3');
+  await editor.getByTestId('automation-save').click();
+  await expect(page.getByTestId('automation-rule-list')).toContainText('3 days after the move');
+  const rule = await prisma.automationRule.findFirstOrThrow({ where: { orgId: seeded.org.id, name: 'Later reminder' } });
+  expect(rule.delayMinutes).toBe(3 * 24 * 60);
+});
+
 test("another org's rule is not listable, editable or simulatable", async ({ page }) => {
   const other = await prisma.organization.create({ data: { name: 'Other automation org', slug: `other-automation-${Date.now()}` } });
   try {

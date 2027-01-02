@@ -17,6 +17,18 @@ export interface PendingGuest {
 const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
+ * Nothing is left in the address box. An address that was refused stays there
+ * with the reason; sending without it would leave somebody uninvited in
+ * silence, so the sender asks here first and the box gets the focus.
+ */
+export function guestBoxEmpty(testIdPrefix: string): boolean {
+  const box = document.getElementById(`${testIdPrefix}-email-input`);
+  if (!(box instanceof HTMLInputElement) || !box.value.trim()) return true;
+  box.focus();
+  return false;
+}
+
+/**
  * "Also invite these people, who don't have accounts here" (#1446).
  *
  * A chip list rather than a comma-separated text field: an address becomes a
@@ -32,6 +44,8 @@ export function GuestInviteField({
   max,
   disabled,
   testIdPrefix = 'guest',
+  label,
+  hint,
 }: {
   guests: PendingGuest[];
   onChange: (next: PendingGuest[]) => void;
@@ -41,29 +55,35 @@ export function GuestInviteField({
   disabled?: boolean;
   /** Distinguishes the two panels that render this on the same page. */
   testIdPrefix?: string;
+  /** What these people are here, when "guests" does not say it. */
+  label?: string;
+  hint?: string;
 }) {
   const t = useT();
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  /** One address, or a pasted list of them. What was refused stays in the box, with the reason. */
   const commit = () => {
-    const email = draft.trim().toLowerCase();
-    if (!email) return;
-    if (!LOOKS_LIKE_EMAIL.test(email)) {
-      setError(t.meetings.guests.invalid);
-      return;
+    const next = [...guests];
+    const left: string[] = [];
+    let refusal: string | null = null;
+    for (const email of draft.toLowerCase().split(/[,;\s]+/).filter(Boolean)) {
+      const reason = !LOOKS_LIKE_EMAIL.test(email)
+        ? t.meetings.guests.invalid
+        : taken.includes(email) || next.some((g) => g.email === email)
+          ? t.meetings.guests.duplicate
+          : next.length >= max
+            ? t.meetings.guests.max.replace('{n}', String(max))
+            : null;
+      if (reason) {
+        left.push(email);
+        refusal ??= reason;
+      } else next.push({ email });
     }
-    if (taken.includes(email) || guests.some((g) => g.email === email)) {
-      setError(t.meetings.guests.duplicate);
-      return;
-    }
-    if (guests.length >= max) {
-      setError(t.meetings.guests.max.replace('{n}', String(max)));
-      return;
-    }
-    onChange([...guests, { email }]);
-    setDraft('');
-    setError(null);
+    if (next.length > guests.length) onChange(next);
+    setDraft(left.join(', '));
+    setError(refusal);
   };
 
   const onBlur = useCommitOnLeave(commit);
@@ -89,7 +109,7 @@ export function GuestInviteField({
         htmlFor={`${testIdPrefix}-email-input`}
         className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
       >
-        {t.meetings.guests.label}
+        {label ?? t.meetings.guests.label}
       </label>
 
       {guests.length > 0 && (
@@ -119,7 +139,8 @@ export function GuestInviteField({
         <input
           id={`${testIdPrefix}-email-input`}
           data-testid={`${testIdPrefix}-email-input`}
-          type="email"
+          // Not type="email": a pasted list of addresses is no valid one.
+          type="text"
           inputMode="email"
           autoComplete="off"
           disabled={disabled}
@@ -154,7 +175,7 @@ export function GuestInviteField({
         </p>
       ) : (
         <p id={`${testIdPrefix}-email-hint`} className="mt-1 text-xs text-gray-500">
-          {t.meetings.guests.hint}
+          {hint ?? t.meetings.guests.hint}
         </p>
       )}
     </div>
