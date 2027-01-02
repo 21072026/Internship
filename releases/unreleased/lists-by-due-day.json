@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Lists about a day read by that day**: late follow-ups, mentorships and trials about to end, notices given and deals past their expected close now start with the earliest day; another order can still be picked.",
+  "notes": {
+    "en": [
+      "Late follow-ups, mentorships or trials about to end and deals past their expected close are now listed with the earliest day first."
+    ],
+    "tr": [
+      "Geciken takipler, bitmek üzere olan mentorluklar ve denemeler ile beklenen kapanışı geçen fırsatlar artık günü en erken olandan başlayarak sıralanıyor."
+    ],
+    "de": [
+      "Überfällige Wiedervorlagen, bald endende Mentorings und Tests sowie Deals mit überschrittenem Abschlusstermin beginnen jetzt mit dem frühesten Termin."
+    ]
+  }
+}

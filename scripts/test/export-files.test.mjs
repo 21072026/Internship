@@ -25,18 +25,22 @@ test('every sheet name is one Excel accepts, and no two in a workbook are the sa
 const person = {
   fullName: 'Ada Örnek', email: 'mentee.ada.1f@import.local', university: 'Uni', skills: ['SQL'],
   company: { contactEmail: 'ada@acme.example' },
-  menteeRelations: [{ pipelineStatus: 'X', lastContactAt: '2026-12-30T21:05:44.123Z', mentor: { fullName: 'Rep' }, company: { name: 'Acme' }, project: { name: 'Site' } }],
+  source: { name: 'Fair' }, tags: [{ tag: { name: 'vip' } }, { tag: { name: '2026' } }],
+  menteeRelations: [{ id: 'r1', pipelineStatus: 'X', lastContactAt: '2026-12-30T21:05:44.123Z', mentor: { fullName: 'Rep' }, company: { name: 'Acme' }, project: { name: 'Site' } }],
 };
 
 test('a lead leaves with its real address and without study columns', () => {
   for (const [name, t, vertical] of texts) {
-    const sheet = candidatesSheet([person], (k) => k, t.fileText, vertical === 'INTERNSHIP');
+    const sheet = candidatesSheet([person], (k) => k, t.fileText, vertical === 'INTERNSHIP', new Map([['r1', { valueMinor: 9950, currency: 'EUR' }]]));
     const cell = (key) => sheet.rows[0][sheet.columns.indexOf(t.fileText.person[key])];
     assert.equal(cell('email'), 'ada@acme.example', name);
     assert.equal(cell('company'), 'Acme', name);
     assert.equal(cell('lastContact'), '2026-12-30 21:05', name);
     assert.equal(cell('university'), vertical === 'INTERNSHIP' ? 'Uni' : undefined, name);
     assert.equal(cell('project'), vertical === 'INTERNSHIP' ? 'Site' : undefined, name);
+    assert.equal(cell('value'), vertical === 'INTERNSHIP' ? undefined : 99.5, name);
+    assert.equal(cell('source'), 'Fair', name);
+    assert.equal(cell('tags'), 'vip; 2026', name);
     assert.equal(new Set(sheet.columns).size, sheet.columns.length, name);
   }
 });

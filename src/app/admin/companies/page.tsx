@@ -18,6 +18,8 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
 
 
+import { SelectMatching } from '@/components/admin/SelectMatching';
+import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { CompanyBulkBar } from '@/components/admin/CompanyBulkBar';
 import { interpolate } from '@/lib/interpolate';
 import { CompanyActions, CompanyEditDialog } from '@/components/admin/CompanyActions';
@@ -635,6 +637,7 @@ export default function CompaniesPage() {
           onSelect={setSelected}
           team={team}
           archived={show === 'archived'}
+          rest={<SelectMatching path="/api/companies" query={filterParams} rows="companies" ids={companies.map((c) => c.id)} selected={selected} total={total} max={COMPANY_BATCH_MAX} onSelect={setSelected} />}
           onDone={() => {
             setSelected([]);
             void fetchCompanies();

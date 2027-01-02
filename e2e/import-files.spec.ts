@@ -99,6 +99,13 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     const next = page.getByTestId('import-next');
     await expect(next.getByTestId('import-send-access')).toContainText('(2)');
     await expect(next.getByTestId('import-next-pair')).toHaveAttribute('href', '/admin/matching/rounds');
+    // One tag for everyone on the list, and the way to exactly them.
+    await next.getByTestId('import-tag-name').fill(`Fair ${tag}`);
+    await next.getByTestId('import-tag-add').click();
+    await expect(next.getByTestId('import-tag')).toContainText(`Tagged “Fair ${tag}”: 2`);
+    const tagged = await prisma.tag.findFirstOrThrow({ where: { name: `Fair ${tag}` }, select: { id: true, _count: { select: { users: true } } } });
+    expect(tagged._count.users).toBe(2);
+    await expect(next.getByTestId('import-tag-list')).toHaveAttribute('href', `/admin/candidates?tags=${tagged.id}`);
     // A record nobody can sign in to, so the link for a first password may be sent.
     const [first, second] = await people();
     expect(first.password).toBe('!imported-no-login');
@@ -113,7 +120,7 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     // Somebody with a password is not sent one.
     await prisma.user.update({ where: { id: second.id }, data: { password: '$2a$10$notarealhashnotarealhashno' } });
     await next.getByTestId('import-send-access').click();
-    await expect(next.getByRole('status')).toContainText('no usable address: 1');
+    await expect(next.getByRole('status').first()).toContainText('no usable address: 1');
     await expect(next.getByTestId('import-send-access')).toHaveCount(0);
     expect(await prisma.passwordResetToken.count({ where: { userId: first.id, purpose: 'SET_INITIAL', used: false } })).toBe(1);
     expect(await prisma.passwordResetToken.count({ where: { userId: second.id } })).toBe(0);
@@ -126,6 +133,7 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     await expect(list.getByText('Ben Two')).toHaveCount(0);
     await expect(list.getByText('Ada One')).toBeVisible();
   } finally {
+    await prisma.tag.deleteMany({ where: { name: `Fair ${tag}` } });
     await prisma.user.deleteMany({ where: { email: { startsWith: tag } } });
     await cleanupByEmail(adminEmail);
   }

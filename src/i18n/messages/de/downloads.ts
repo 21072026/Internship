@@ -20,6 +20,13 @@ const messages: typeof en = {
       sources: 'Quellen',
     },
     person: {
+      value: 'Geschätzter Monatswert',
+      currency: 'Währung',
+      expectedClose: 'Erwarteter Abschluss',
+      source: 'Quelle',
+      tags: 'Tags',
+      added: 'Hinzugefügt',
+      followUpNote: 'Notiz zur Wiedervorlage',
       lastContact: 'Letzter Kontakt (UTC)',
       name: 'Name',
       email: 'E-Mail',

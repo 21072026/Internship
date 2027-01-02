@@ -45,7 +45,9 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { realEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OVERDUE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, candidateSort } from '@/lib/unassignedCandidates';
+import { SelectMatching } from '@/components/admin/SelectMatching';
+import { candidateSort, dueOrderBy } from '@/lib/dueOrder';
+import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OVERDUE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -705,7 +707,7 @@ export default function CandidatesPage() {
         <Users className="h-4 w-4" aria-hidden />
         {t.candidates.mineFilter}
       </button>
-      <ListSortSelect value={sort} onChange={(v) => setFilter({ sort: v })} testId="candidates-sort" />
+      <ListSortSelect value={sort} due={dueOrderBy(statusFilter) !== null} onChange={(v) => setFilter({ sort: v === 'due' ? '' : v })} testId="candidates-sort" />
       </div>
 
       {/* Results count + bulk selection */}
@@ -716,6 +718,18 @@ export default function CandidatesPage() {
               <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
               {t.candidates.selectAll}
             </label>
+          )}
+          {!loading && (
+            <SelectMatching
+              path="/api/candidates"
+              query={() => { const q = buildFilterParams(); q.set('sort', sort); return q; }}
+              rows="candidates"
+              ids={candidates.map((c) => c.id)}
+              selected={[...selected]}
+              total={total}
+              max={BULK_MAX}
+              onSelect={(ids) => setSelected(new Set(ids))}
+            />
           )}
           <p className="text-sm text-gray-500">
             {loading ? t.common.loading : `${t.candidates.title}: ${total}`}

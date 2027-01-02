@@ -21,6 +21,13 @@ const messages = {
       sources: 'Sources',
     },
     person: {
+      value: 'Estimated monthly value',
+      currency: 'Currency',
+      expectedClose: 'Expected close',
+      source: 'Source',
+      tags: 'Tags',
+      added: 'Added',
+      followUpNote: 'Follow-up note',
       lastContact: 'Last contact (UTC)',
       name: 'Name',
       email: 'Email',

@@ -6,7 +6,8 @@ import { withRequestScope } from '@/lib/requestContext';
 import { withTenantScope } from '@/lib/orgContext';
 import { salesPoolGate } from '@/lib/salesPoolGate';
 import { canNameAccountOwner } from '@/lib/accountOwnerAccess';
-import { MAX_OWNER_BATCH, setAccountOwners } from '@/lib/accountOwner';
+import { setAccountOwners } from '@/lib/accountOwner';
+import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { logActivity } from '@/lib/activity';
 
 // One owner for several accounts: somebody left the team, or an import brought
@@ -15,7 +16,7 @@ import { logActivity } from '@/lib/activity';
 // that does not exist.
 
 const bodySchema = z.object({
-  companyIds: z.array(z.string().min(1).max(191)).min(1).max(MAX_OWNER_BATCH),
+  companyIds: z.array(z.string().min(1).max(191)).min(1).max(COMPANY_BATCH_MAX),
   ownerId: z.string().min(1).max(191).nullable(),
 });
 

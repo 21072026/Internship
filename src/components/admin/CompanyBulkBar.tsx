@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Archive, ArchiveRestore } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +21,7 @@ export function CompanyBulkBar({
   team,
   archived,
   onDone,
+  rest,
 }: {
   /** The accounts on screen. */
   ids: string[];
@@ -31,6 +32,8 @@ export function CompanyBulkBar({
   /** The list on screen is the archive. */
   archived: boolean;
   onDone: () => void;
+  /** The offer to tick the pages behind this one. */
+  rest?: ReactNode;
 }) {
   const t = useT();
   const c = t.companiesPage.ownerBulk;
@@ -82,6 +85,7 @@ export function CompanyBulkBar({
         <input type="checkbox" checked={allSelected} onChange={() => onSelect(allSelected ? [] : ids)} data-testid="companies-select-all" />
         {c.selectAll}
       </label>
+      {rest}
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" data-testid="companies-owner-bar">
           <span className="text-gray-600 dark:text-gray-300">{c.selected.replace('{count}', String(selected.length))}</span>

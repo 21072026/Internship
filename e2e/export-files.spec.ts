@@ -21,16 +21,26 @@ test.beforeAll(async () => {
   for (const id of [orgId, tenants.orgB.org.id]) await setOrgFeature(id, 'REPORT_EXPORT', true);
   for (const i of [1, 2]) {
     const company = await prisma.company.create({ data: { orgId, name: `Export Account ${i} ${stamp}`, contactEmail: real(i) } });
-    await prisma.user.create({
+    const lead = await prisma.user.create({
       data: {
         orgId, email: standIn(i), password: IMPORTED_NO_LOGIN_PASSWORD, role: 'MENTEE', skills: [], companyId: company.id,
         fullName: `Export Lead ${i} ${stamp}`, createdAt: new Date(Date.UTC(2026, 0, i)),
       },
     });
+    if (i === 1) {
+      await prisma.mentorshipRelation.create({
+        data: {
+          orgId, menteeId: lead.id, mentorId: tenants.orgA.mentor.id, companyId: company.id,
+          nextActionAt: new Date('2036-02-02T00:00:00Z'), nextActionNote: 'Call back',
+          value: { create: { orgId, valueMinor: 125050, expectedCloseOn: new Date('2036-03-31T00:00:00Z') } },
+        },
+      });
+    }
   }
 });
 
 test.afterAll(async () => {
+  await prisma.mentorshipRelation.deleteMany({ where: { mentee: { email: { in: [standIn(1), standIn(2)] } } } });
   await prisma.user.deleteMany({ where: { email: { in: [standIn(1), standIn(2)] } } });
   await prisma.company.deleteMany({ where: { name: { in: [1, 2].map((i) => `Export Account ${i} ${stamp}`) } } });
   await tenants?.cleanup();
@@ -46,7 +56,9 @@ test('the lead file has the real address, the order of the list and no study col
   };
   const oldest = await file('oldest');
   expect(oldest.name).toBe('Leads');
-  expect(oldest.columns).toEqual(['Name', 'Email', 'Phone', 'WhatsApp', 'City', 'Stage', 'Account', 'Rep', 'Last contact (UTC)']);
+  expect(oldest.columns).toEqual(['Name', 'Email', 'Phone', 'WhatsApp', 'City', 'Stage', 'Account', 'Rep', 'Estimated monthly value', 'Currency', 'Expected close', 'Source', 'Tags', 'Added', 'Follow-up', 'Follow-up note', 'Last contact (UTC)']);
+  const first = Object.fromEntries(oldest.columns.map((c, i) => [c, oldest.rows.find((r) => r[1] === real(1))![i]]));
+  expect(first).toMatchObject({ 'Estimated monthly value': 1250.5, Currency: 'EUR', 'Expected close': '2036-03-31', Added: '2026-01-01', 'Follow-up': '2036-02-02', 'Follow-up note': 'Call back' });
   const addresses = (rows: string[][]) => rows.map((r) => r[1]).filter((a) => a.startsWith('buyer-') || a.endsWith('@import.local'));
   expect(addresses(oldest.rows)).toEqual([real(1), real(2)]);
   expect(addresses((await file('newest')).rows)).toEqual([real(2), real(1)]);

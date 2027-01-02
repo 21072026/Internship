@@ -13,7 +13,6 @@
 // `[A-Za-z0-9_]+`), and this value is reserved lower-case.
 
 import { nextActionOverdueBefore } from './nextActionRule';
-import { parseListSort, type ListSort } from './listSort';
 import { openOrStandingLossWhere } from './winBackRule';
 
 export const UNASSIGNED_FILTER = 'unassigned';
@@ -63,9 +62,4 @@ export function followUpFilterWhere(value: string | null | undefined, stopped: s
 /** The User `where` fragment: no open relation and no lost deal. */
 export function unassignedMenteeWhere() {
   return { menteeRelations: { none: openOrStandingLossWhere() } };
-}
-
-/** List order. The unassigned queue reads oldest-registered first: the longest wait. */
-export function candidateSort(raw: string | null | undefined, status: string | null | undefined): ListSort {
-  return parseListSort(raw, isUnassignedFilter(status) ? 'oldest' : 'newest');
 }

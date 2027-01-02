@@ -19,7 +19,8 @@ const status = knownValue(values.status, STATUSES, 'ALL');
 **Tabs.** The open tab of a page is `useUrlTab()` (`src/components/ui/UrlTabs.tsx`), for the same reason.
 
 **Order.** People lists offer `<ListSortSelect>` (newest, oldest, name); the orders are in
-`src/lib/listSort.ts`. Any paged read ends its `orderBy` in `id`: rows written together share a
+`src/lib/listSort.ts`. Under a filter about a day (late follow-up, ending, trial ending, notice given, late close) the
+list reads by that day unless another order is picked: `dueSort()` in `src/lib/dueOrder.ts`. Any paged read ends its `orderBy` in `id`: rows written together share a
 timestamp, and without a last tiebreaker a row can show on two pages and another on none.
 
 **Columns.** A table whose rows are all loaded sorts by its headers: `useTableSort(rows, { key: (row) => value })` and

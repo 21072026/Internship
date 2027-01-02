@@ -61,6 +61,8 @@ test('the mentorship list shows last contact and follow-up, and finds the pairs 
 
     // The agreed end is near or has passed: extended here, the pair leaves the list.
     await shown('ending', ['Late', 'Planned']);
+    await expect(page.getByTestId('mentorship-sort')).toHaveValue('due');
+    await expect(rows.first()).toHaveAttribute('data-testid', `mentorship-row-${ids.Late}`);
     await expect(page.getByTestId(`mentorship-end-${ids.Late}`)).toContainText('End date passed');
     await page.getByTestId(`mentorship-extend-${ids.Late}`).click();
     await expect(rows).toHaveCount(1);

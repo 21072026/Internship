@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -10,7 +10,7 @@ import { useSave } from '@/lib/useSave';
 import { DURATION_PRESETS_MONTHS, monthsLabel } from '@/lib/relationSchedule';
 
 /** A programme runs longer or is over: every pairing ticked gets its new end, or is completed, in one step. */
-export function ExtendPairsBar({ ids, selected, onSelect, onDone }: { ids: string[]; selected: string[]; onSelect: (ids: string[]) => void; onDone: () => void }) {
+export function ExtendPairsBar({ ids, selected, onSelect, onDone, rest }: { ids: string[]; selected: string[]; onSelect: (ids: string[]) => void; onDone: () => void; rest?: ReactNode }) {
   const t = useT();
   const b = t.relationSchedule.bulk;
   const save = useSave();
@@ -65,6 +65,7 @@ export function ExtendPairsBar({ ids, selected, onSelect, onDone }: { ids: strin
         <input type="checkbox" checked={allSelected} onChange={() => onSelect(allSelected ? [] : ids)} data-testid="extend-select-all" />
         {b.selectAll}
       </label>
+      {rest}
       {selected.length > 0 && (
         <>
           <span className="text-gray-600 dark:text-gray-300">{b.selected.replace('{n}', String(selected.length))}</span>
