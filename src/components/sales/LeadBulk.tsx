@@ -1,5 +1,6 @@
 'use client';
 
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarClock, UserRoundPlus } from 'lucide-react';
@@ -28,6 +29,7 @@ interface Selection {
   leads: Lead[];
   selected: ReadonlySet<string>;
   set: (ids: ReadonlySet<string>) => void;
+  pick: ReturnType<typeof useRangePick>;
 }
 
 const SelectionContext = createContext<Selection | null>(null);
@@ -37,7 +39,8 @@ export function LeadBulk({ leads, children }: { leads: Lead[]; children: ReactNo
   const [picked, set] = useState<ReadonlySet<string>>(new Set());
   // A lead that left the page (handed over, filtered out) leaves the selection.
   const selected = useMemo(() => new Set(leads.filter((l) => picked.has(l.id)).map((l) => l.id)), [leads, picked]);
-  const value = useMemo(() => ({ leads, selected, set }), [leads, selected]);
+  const pick = useRangePick(leads.map((l) => l.id), (rows, on) => set(new Set(withRows([...selected], rows, on))));
+  const value = { leads, selected, set, pick };
   return (
     <SelectionContext.Provider value={value}>
       <BulkBar />
@@ -81,11 +84,7 @@ export function LeadSelectBox({ id }: { id: string }) {
         type="checkbox"
         className={BOX}
         checked={ctx.selected.has(id)}
-        onChange={() => {
-          const next = new Set(ctx.selected);
-          if (!next.delete(id)) next.add(id);
-          ctx.set(next);
-        }}
+        onChange={ctx.pick(id)}
         aria-label={b.selectOne.replace('{lead}', () => lead.name)}
         data-testid={`sales-leads-select-${id}`}
       />
@@ -120,7 +119,7 @@ function BulkBar() {
       {/* Always in the document, so the count is spoken when the first box is ticked. */}
       <p role="status" className="sr-only">{n > 0 ? b.selected.replace('{n}', String(n)) : ''}</p>
       {n > 0 && (
-        <div className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700" data-testid="sales-leads-bulk-bar">
+        <div className="sticky-bar md:sticky md:top-16 md:z-[15] lg:top-2 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 dark:!bg-gray-900 px-3 py-2 text-sm text-blue-700" data-testid="sales-leads-bulk-bar">
           <span className="mr-1 font-medium">{b.selected.replace('{n}', String(n))}</span>
           <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('followUp')} data-testid="sales-leads-bulk-follow-up">
             <CalendarClock className="mr-1 h-4 w-4" aria-hidden="true" />

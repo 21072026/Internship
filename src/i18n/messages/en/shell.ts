@@ -502,6 +502,7 @@ const messages = {
       moveSelection: 'Move through the results',
       firstLast: 'Jump to the first / last result',
       openSelection: 'Open the highlighted result',
+      sendForm: 'Save or send the form from a text box',
       dismiss: 'Close the palette or this sheet',
     },
     singleKeyLabel: 'Single-key shortcuts',

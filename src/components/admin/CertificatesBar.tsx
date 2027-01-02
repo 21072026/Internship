@@ -1,5 +1,6 @@
 'use client';
 
+import { STICKY_BAR } from '@/components/ui/stickyBar';
 import { useState, type ReactNode } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { locales, localeNames, type Locale } from '@/i18n/config';
@@ -56,7 +57,7 @@ export function CertificatesBar({ ids, selected, onSelect, onDone, rest }: { ids
   };
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 text-sm" data-testid="certificates-bar">
+    <div className={`mb-4 flex flex-wrap items-center gap-3 text-sm ${selected.length > 0 ? STICKY_BAR : ''}`} data-testid="certificates-bar">
       <label className="flex min-h-11 items-center gap-2 text-gray-600 dark:text-gray-300">
         <input type="checkbox" checked={allSelected} onChange={() => onSelect(allSelected ? [] : ids)} data-testid="certificates-select-all" />
         {t.relationSchedule.bulk.selectAll}

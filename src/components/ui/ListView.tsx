@@ -65,7 +65,8 @@ export function ListTable({ head, children, testId, scroll = false, rowActions =
   return (
     <div data-clips={scroll || undefined} className={`${scroll ? 'overflow-x-auto print:overflow-visible ' : ''}rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900`}>
       <table className={`${scroll && rowActions ? 'sticky-actions ' : ''}w-full text-sm`} data-testid={testId}>
-        <thead>
+        {/* A scroll box of its own would hold the head back, so only the plain table keeps it in sight. */}
+        <thead className={scroll ? undefined : 'sticky-head z-10 bg-white shadow-sm dark:bg-gray-900 md:sticky md:top-14 lg:top-0 print:static'}>
           <tr className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-800 [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">{head}</tr>
         </thead>
         <tbody className="[&>tr:last-child]:border-0 [&>tr]:border-b [&>tr]:border-gray-100 dark:[&>tr]:border-gray-800 [&_td]:px-3 [&_td]:py-2 [&_td]:align-middle">{children}</tbody>

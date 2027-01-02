@@ -823,7 +823,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
                     {m.deleted ? (
                       <p className={`italic ${mine ? 'text-blue-100' : 'text-gray-400'}`}>{t.messages.deletedPlaceholder}</p>
                     ) : editId === m.id ? (
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5" data-enter-group>
                         <Textarea aria-label={t.messages.edit}
                           value={editBody}
                           onChange={(e) => setEditBody(e.target.value)}
@@ -834,7 +834,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
                           data-testid="message-edit-input"
                         />
                         <div className="flex gap-1.5">
-                          <Button size="sm" onClick={() => saveEdit(m.id)} loading={rowBusy} disabled={!editBody.trim()}>{t.messages.save}</Button>
+                          <Button size="sm" data-enter onClick={() => saveEdit(m.id)} loading={rowBusy} disabled={!editBody.trim()}>{t.messages.save}</Button>
                           <Button size="sm" variant="outline" onClick={cancelEdit}>{t.messages.cancel}</Button>
                         </div>
                       </div>

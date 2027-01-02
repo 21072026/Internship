@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Ctrl/⌘ + Enter saves from a text box** (#5143): `<SendWithKeys>` presses the submit button of the form around a textarea, or the `data-enter` button of a dialog or `data-enter-group`. Listed in the shortcut sheet.",
+  "notes": {
+    "en": [
+      "Press Ctrl (or ⌘) and Enter in a text box to save or send the form without reaching for the mouse."
+    ],
+    "tr": [
+      "Yazı kutusundayken Ctrl (ya da ⌘) ve Enter ile formu fareye gitmeden kaydedip gönderebilirsin."
+    ],
+    "de": [
+      "Mit Strg (oder ⌘) und Enter speicherst oder sendest du ein Formular direkt aus dem Textfeld."
+    ]
+  }
+}

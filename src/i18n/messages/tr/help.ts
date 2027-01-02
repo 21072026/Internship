@@ -797,6 +797,7 @@ const messages: typeof en = {
           'Menüde açık sayfanın yanındaki iğne onu en üstte tutar.',
           'Aday ve mentor sayfasındaki “Notlar” bölümüne iç not yazabilirsin, henüz mentor atanmamış olsa da. Kişi bunları görmez; eşleşmiş bir adayda mentorun okuyabileceğini “Mentor da okuyabilsin” ile sen seçersin.',
           'Bölüm ya da bölge gibi kendi alanlarını “Öznitelikler” sayfasında açarsın. Değerleri kişinin ya da şirketin sayfasında, işaretlediğin satırlar için ya da dosyadan girer, sonra listeyi onlara göre süzer veya tabloda sütun olarak gösterirsin.',
+          'Çok satır işaretlemek için ilkini işaretle, Shift basılıyken sonuncuyu işaretle; aradakiler de işaretlenir.',
         ],
       },
       'programme-end': {

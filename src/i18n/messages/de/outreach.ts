@@ -374,7 +374,6 @@ const messages: typeof en = {
     searchPlaceholder: 'Unternehmen, Person, Telefon, Text…',
     earlier: 'Frühere Anfragen von dieser Adresse: {n}',
     reply: 'Antworten',
-    call: 'Anrufen',
     replySubject: 'Ihre Anfrage — {company}',
     replyBody: 'Guten Tag {name},\n\nvielen Dank für Ihre Anfrage.',
     replySent: 'Hast du deine Antwort abgeschickt?',

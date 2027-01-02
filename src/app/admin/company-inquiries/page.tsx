@@ -1,5 +1,8 @@
 'use client';
 
+import { ReachLink } from '@/components/ui/ReachLink';
+import { useRangePick, withRows } from '@/lib/rangePick';
+import { STICKY_BAR } from '@/components/ui/stickyBar';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useListState } from '@/lib/useListState';
@@ -23,7 +26,6 @@ import { Building2, Mail, Phone, Network, UserPlus, Kanban, Reply } from 'lucide
 import { ContactForgetForm } from '@/components/ContactForgetForm';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
-import { telHref } from '@/lib/telHref';
 import { startWizardFromInquiry } from '@/lib/orgWizardDraft';
 import { inquiryReplyHref, type InquiryReplyTexts } from '@/lib/inquiryReply';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -188,6 +190,7 @@ export default function CompanyInquiriesPage() {
   const picking = useMay('company.write') && (statusFilter === 'NEW' || statusFilter === 'CONTACTED');
   const pickable = rows.filter((r) => r.status === statusFilter).map((r) => r.id);
   const ticked = picked.filter((id) => pickable.includes(id));
+  const pick = useRangePick(pickable, (rows, on) => setPicked(withRows(ticked, rows, on)));
   const [moving, setMoving] = useState(false);
   const moveAll = async (ids: string[], expectedStatus: InquiryRow['status'], status: InquiryRow['status'], undoing = false) => {
     setMoving(true);
@@ -356,7 +359,7 @@ export default function CompanyInquiriesPage() {
       ) : (
         <div className="space-y-4" data-testid="company-inquiries-list">
           {picking && pickable.length > 1 && (
-            <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="inquiries-bulk-bar">
+            <div className={`flex flex-wrap items-center gap-3 text-sm ${ticked.length > 0 ? STICKY_BAR : ''}`} data-testid="inquiries-bulk-bar">
               <label className="flex min-h-11 items-center gap-2 text-gray-600 dark:text-gray-300">
                 <input
                   type="checkbox"
@@ -387,7 +390,7 @@ export default function CompanyInquiriesPage() {
                         type="checkbox"
                         aria-label={r.companyName}
                         checked={ticked.includes(r.id)}
-                        onChange={() => setPicked(ticked.includes(r.id) ? ticked.filter((id) => id !== r.id) : [...ticked, r.id])}
+                        onChange={pick(r.id)}
                         data-testid={`inquiry-pick-${r.id}`}
                       />
                     )}
@@ -499,7 +502,7 @@ export default function CompanyInquiriesPage() {
                 )}
                 <p className="flex items-center gap-2 text-gray-700">
                   <Mail className="h-4 w-4 text-gray-400" />
-                  <a href={`mailto:${r.email}`} className="text-blue-600 hover:underline">{r.email}</a>
+                  <ReachLink kind="email" value={r.email} />
                 </p>
                 {/* DSGVO Art. 17 for a sender with no account (#2559); a
                     row already forgotten carries the tombstone address. */}
@@ -521,7 +524,7 @@ export default function CompanyInquiriesPage() {
                 {r.phone && (
                   <p className="flex items-center gap-2 text-gray-700">
                     <Phone className="h-4 w-4 text-gray-400" />
-                    <a href={telHref(r.phone)} aria-label={`${a.call}: ${r.phone}`} className="text-blue-600 hover:underline">{r.phone}</a>
+                    <ReachLink kind="phone" value={r.phone} />
                   </p>
                 )}
                 {isLocale(r.locale) && r.locale !== uiLocale && (

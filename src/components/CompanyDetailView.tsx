@@ -1,3 +1,4 @@
+import { ReachLink } from '@/components/ui/ReachLink';
 import { RecordTitle } from '@/components/RecordTitle';
 import { interpolate } from '@/lib/interpolate';
 import type { ReactNode } from 'react';
@@ -28,7 +29,6 @@ import { PRIMARY_CONTACT_ID, hasPrimary, primaryAsContact } from '@/lib/companyC
 import { ownerObjected } from '@/lib/contactPermissionRule';
 import { CONTACT_CHANNELS, marketingEmailAllowed } from '@/lib/contactPermissionRule';
 import { UsageSparkline } from '@/components/UsageSparkline';
-import { telHref } from '@/lib/telHref';
 import { contentLang } from '@/lib/contentLanguage';
 
 // The account detail screen (#2560), rendered by the ADMIN page and — without
@@ -74,7 +74,10 @@ function ContactList({ contacts, labels }: { contacts: ListedContact[]; labels: 
           )}
           {c.position && <span className="ml-2 text-gray-500">{c.position}</span>}
           <div className="text-gray-600 dark:text-gray-400">
-            {[c.email, c.phone].filter(Boolean).join(' · ')}
+            <span className="flex flex-wrap gap-x-3">
+              {c.email && <ReachLink kind="email" value={c.email} />}
+              {c.phone && <ReachLink kind="phone" value={c.phone} />}
+            </span>
           </div>
         </li>
       ))}
@@ -226,7 +229,7 @@ export function CompanyDetailView({
             <Field label={d.fields.contactEmail} value={
               company.contactEmail && (
                 <>
-                  <a href={`mailto:${company.contactEmail}`} className={linkClass}>{company.contactEmail}</a>
+                  <ReachLink kind="email" value={company.contactEmail} />
                   <p
                     data-testid="company-detail-email-permission"
                     data-permitted={emailPermitted ? 'true' : 'false'}
@@ -242,11 +245,7 @@ export function CompanyDetailView({
               )
             } />
             <Field label={d.fields.contactPhone} testId="company-detail-contact-phone" value={
-              company.contactPhone && telHref(company.contactPhone) ? (
-                <a href={telHref(company.contactPhone)} className={linkClass}>{company.contactPhone}</a>
-              ) : (
-                company.contactPhone
-              )
+              company.contactPhone && <ReachLink kind="phone" value={company.contactPhone} />
             } />
           </dl>
           {!company.contactName && !company.contactEmail && !company.contactPhone && (

@@ -166,7 +166,7 @@ test('the admin lead view: buttons for an admin who may log, none for an observe
   await expect(page.getByTestId('candidate-contact-actions')).toBeVisible({ timeout: 20_000 });
   // The candidate's e-mail and phone are painted over in a feedback screenshot (#3938).
   await expect(page.getByTestId('candidate-email')).toHaveAttribute('data-private', /.*/);
-  await expect(page.getByText('+49 30 7654321', { exact: true }).first()).toHaveAttribute('data-private', /.*/);
+  await expect(page.locator('[data-private]').filter({ hasText: '+49 30 7654321' }).first()).toBeVisible();
   await expect(page.getByTestId('contact-call')).toBeVisible();
 
   const observer = await browser.newContext({ extraHTTPHeaders: host });

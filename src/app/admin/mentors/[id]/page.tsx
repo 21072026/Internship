@@ -1,5 +1,6 @@
 'use client';
 
+import { ReachLink } from '@/components/ui/ReachLink';
 import { RecordTitle } from '@/components/RecordTitle';
 import { LeftoversList } from '@/components/admin/MentorHandover';
 import { RecordAttributesCard } from '@/components/admin/RecordAttributesCard';
@@ -109,7 +110,7 @@ export default function AdminMentorDetailPage() {
           <div className="min-w-0">
             <RecordTitle name={user.fullName} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{user.fullName}</h1>
-            <p className="text-gray-500 break-words">{user.email}{user.department ? ` · ${user.department}` : ''}</p>
+            <p className="text-gray-500 break-words"><ReachLink kind="email" value={user.email} />{user.department ? ` · ${user.department}` : ''}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Badge variant={atCapacity ? 'warning' : 'info'} className="flex items-center gap-1">

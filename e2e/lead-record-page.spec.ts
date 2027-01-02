@@ -45,6 +45,8 @@ test('a lead without a login has no message, view-as or make-a-rep button', asyn
   await gotoSettled(page, `/admin/candidates/${lead.id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Lea Record' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('candidate-email')).toHaveText(leadEmail);
+  // A lead is written to from the rep's page, which logs it.
+  await expect(page.getByTestId('candidate-email').getByRole('link')).toHaveCount(0);
   await expect(page.getByTestId('user-quick-actions')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Make rep' })).toHaveCount(0);
 });

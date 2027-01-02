@@ -1,5 +1,6 @@
 'use client';
 
+import { STICKY_SAVE } from '@/components/ui/stickyBar';
 import { RecordTitle } from '@/components/RecordTitle';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -340,11 +341,13 @@ export default function FormBuilderPage() {
               {F.missingLocales.replace('{fields}', untranslated.map((m) => `${nameOf(m.key)} (${m.locales.map((l) => l.toUpperCase()).join(', ')})`).join('; '))}
             </p>
           )}
+          <div className={`${STICKY_SAVE} rounded-lg px-3`}>
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="builder-message">{message.text}</p>}
           <May permission="content.write"><div className="flex flex-wrap gap-2">
             <Button onClick={save} loading={saving} data-testid="builder-save">{F.save}</Button>
             <Button variant="outline" onClick={() => setConfirm(true)} disabled={saving || isPublished || untranslated.length > 0} data-testid="builder-publish">{F.publish}</Button>
           </div></May>
+          </div>
         </fieldset></EditableFields>
 
         <div className="lg:sticky lg:top-4 lg:self-start">

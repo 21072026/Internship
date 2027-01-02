@@ -46,7 +46,7 @@ test('an admin keeps notes on a person nobody mentors yet, and only its writer r
   const panel = page.getByTestId('person-notes');
   await expect(panel.getByTestId('person-note-share')).toHaveCount(0);
   await panel.getByRole('textbox').fill('Prefers evening calls');
-  await panel.getByRole('button', { name: 'Add note' }).click();
+  await panel.getByRole('textbox').press('Control+Enter');
   await expect(panel.getByText('Prefers evening calls')).toBeVisible();
   await expect(panel.getByRole('textbox')).toHaveValue('');
   await panel.getByRole('button', { name: 'Edit', exact: true }).click();

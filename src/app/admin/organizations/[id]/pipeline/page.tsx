@@ -1,5 +1,6 @@
 'use client';
 
+import { STICKY_SAVE } from '@/components/ui/stickyBar';
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -229,14 +230,6 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
             {t.pipelineStages.freePlanNotice}
           </div>
         )}
-        {msg && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{msg}</div>}
-        {err && (
-          <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {err}
-            {errDetail && <span className="block mt-1 text-xs text-red-600">{errDetail}</span>}
-          </div>
-        )}
-
         {loading ? (
           <p className="text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
         ) : (
@@ -372,11 +365,20 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
           </div>
         )}
         <p className="text-xs text-gray-500 mt-5">{t.pipelineStages.gatesHint}</p>
-        <May permission="org.settings.write"><p className="text-xs text-gray-500 mt-2">{t.pipelineStages.saveReplacesHint}</p>
+        <div className={`${STICKY_SAVE} mt-2`}>
+        {msg && <div role="status" className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{msg}</div>}
+        {err && (
+          <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            {err}
+            {errDetail && <span className="block mt-1 text-xs text-red-600">{errDetail}</span>}
+          </div>
+        )}
+        <May permission="org.settings.write"><p className="text-xs text-gray-500">{t.pipelineStages.saveReplacesHint}</p>
         <div className="flex gap-3 mt-2">
           <Button onClick={() => (orphansOnSave.length > 0 ? setConfirmSave(true) : void save())} loading={saving} disabled={loading} data-testid="pipeline-stages-save">{t.pipelineStages.save}</Button>
           <Button variant="secondary" onClick={() => setConfirmReset(true)} disabled={saving || loading || !custom} data-testid="pipeline-stages-reset">{t.pipelineStages.reset}</Button>
         </div></May>
+        </div>
       </Card>
       <ConfirmDialog
         open={confirmSave}

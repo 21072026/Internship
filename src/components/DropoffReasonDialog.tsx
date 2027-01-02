@@ -87,6 +87,7 @@ export function DropoffReasonDialog({ open, stageLabel, loading = false, onConfi
             {d.cancel}
           </Button>
           <Button
+            data-enter
             type="button"
             variant="primary"
             loading={loading}

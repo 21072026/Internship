@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**The save button of a long form stays in sight** (#5143): `STICKY_SAVE` keeps it, with the result of saving, at the foot of the window on `/admin/settings`, the form builder and the organization's pipeline stages.",
+  "notes": {
+    "en": [
+      "On long forms such as the settings, the save button stays in view, and what came of it is written next to it."
+    ],
+    "tr": [
+      "Ayarlar gibi uzun formlarda Kaydet düğmesi hep ekranda, sonucu da hemen yanında yazıyor."
+    ],
+    "de": [
+      "Bei langen Formularen wie den Einstellungen bleibt der Speichern-Button sichtbar, und das Ergebnis steht direkt daneben."
+    ]
+  }
+}

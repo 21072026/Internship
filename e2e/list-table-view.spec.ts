@@ -118,3 +118,66 @@ for (const vertical of ['INTERNSHIP', 'MARKETING'] as const) {
     }
   });
 }
+
+test('the buttons for the ticked rows and the table head stay in sight', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await prisma.organization.create({ data: { name: `Sticky ${stamp}`, slug: `sticky-${stamp}` } });
+  const adminEmail = uniqueEmail('sticky-admin');
+  await seedUser(adminEmail, 'TableView123', 'ADMIN', 'Sticky Admin', org.id);
+  await prisma.user.createMany({
+    data: Array.from({ length: 24 }, (_, i) => ({ email: `sticky-${i}-${stamp}@example.com`, password: 'x', role: 'MENTEE' as const, fullName: `Sticky Person ${String(i).padStart(2, '0')}`, orgId: org.id })),
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await signInAndSettle(page, adminEmail, 'TableView123', '/admin');
+    await page.goto('/admin/candidates?sort=name');
+    await page.getByTestId('list-view-table').click();
+    const rows = page.locator('[data-testid^="candidate-row-"]');
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect(page.getByRole('columnheader').nth(1)).toBeInViewport();
+    await rows.last().getByRole('checkbox').check();
+    await expect(page.getByTestId('bulk-deactivate')).toBeInViewport();
+    // Going back up with the keyboard, the focused box is not under the bar.
+    for (let i = 0; i < 22; i += 1) await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => {
+      const at = document.activeElement!.getBoundingClientRect();
+      return document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2) === document.activeElement;
+    })).toBe(true);
+    // Shift ticks everything from the last box to this one, and unticks it the same way.
+    const boxes = rows.getByRole('checkbox');
+    await boxes.nth(-4).click({ modifiers: ['Shift'] });
+    await expect(page.getByTestId('candidates-bulk-bar')).toContainText('4 selected');
+    await boxes.nth(-2).click({ modifiers: ['Shift'] });
+    await expect(page.getByTestId('candidates-bulk-bar')).toContainText('1 selected');
+  } finally {
+    await prisma.user.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
+test('the save button of the settings stays in sight, and a text box grows with its text', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await prisma.organization.create({ data: { name: `Long form ${stamp}`, slug: `long-form-${stamp}` } });
+  const adminEmail = uniqueEmail('long-form-admin');
+  await seedUser(adminEmail, 'TableView123', 'ADMIN', 'Form Admin', org.id);
+  try {
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await signInAndSettle(page, adminEmail, 'TableView123', '/admin');
+    await page.goto('/admin/settings');
+    const save = page.getByTestId('settings-save-bar').getByRole('button');
+    await expect(save).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(save).toBeInViewport();
+
+    await page.goto('/admin/announcements?new=1');
+    const box = page.locator('textarea[rows]').first();
+    await expect(box).toBeVisible();
+    const height = async () => (await box.boundingBox())!.height;
+    const before = await height();
+    await box.fill(Array.from({ length: 12 }, (_, i) => `Line ${i}`).join('\n'));
+    expect(await height()).toBeGreaterThan(before + 60);
+  } finally {
+    await prisma.user.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { STICKY_BAR } from '@/components/ui/stickyBar';
 import { useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { PeopleTodoPanel } from '@/components/admin/PeopleTodoPanel';
@@ -13,7 +14,7 @@ export function MentorBulkBar({ ids, selected, onSelect }: { ids: string[]; sele
   const all = ids.length > 0 && selected.length === ids.length;
 
   return (
-    <div className="mb-2 flex min-h-11 flex-wrap items-center gap-3 text-sm">
+    <div className={`mb-2 flex min-h-11 flex-wrap items-center gap-3 text-sm ${selected.length > 0 ? STICKY_BAR : ''}`}>
       <label className="flex min-h-11 items-center gap-2 text-gray-600 dark:text-gray-300">
         <input type="checkbox" checked={all} onChange={() => onSelect(all ? [] : ids)} data-testid="mentors-select-all" />
         {t.todos.tickAll}

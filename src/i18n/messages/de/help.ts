@@ -797,6 +797,7 @@ const messages: typeof en = {
           'Die Nadel neben der offenen Seite im Menü hält sie ganz oben.',
           'Unter „Notizen“ auf der Seite eines Kandidaten oder Mentors schreibst du interne Notizen, auch bevor ein Mentor zugeordnet ist. Die Person sieht sie nie; bei einem zugeordneten Kandidaten teilst du eine Notiz mit „Der Mentor darf sie auch lesen“ mit dem Mentor.',
           'Eigene Felder wie Abteilung oder Region legst du unter „Attribute“ an. Du füllst sie auf der Seite der Person oder des Unternehmens aus, für die angehakten Zeilen oder aus einer Datei; danach filterst du die Liste nach ihnen oder zeigst sie als Spalte an.',
+          'Für viele Zeilen die erste ankreuzen, Umschalt halten und die letzte ankreuzen; alles dazwischen wird mit angekreuzt.',
         ],
       },
       'programme-end': {

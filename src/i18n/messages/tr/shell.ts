@@ -491,6 +491,7 @@ const messages: typeof en = {
       moveSelection: 'Sonuçlar arasında gez',
       firstLast: 'İlk / son sonuca atla',
       openSelection: 'Seçili sonucu aç',
+      sendForm: 'Yazı kutusundayken formu kaydet ya da gönder',
       dismiss: 'Paleti ya da bu listeyi kapat',
     },
     singleKeyLabel: 'Tek tuşlu kısayollar',
