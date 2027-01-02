@@ -3,20 +3,13 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { emit } from '@/lib/events/emit';
 import { sessionCan, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { getOrgBranding } from '@/lib/orgBranding';
 import { canIssueCertificate } from '@/lib/certificateEligibility';
-import { pdfFilename } from '@/lib/download';
-import { certificateTitle } from '@/lib/certificateTemplates';
-import { generateCertificatePdf } from '@/lib/certificatePdf';
-import { logActivity } from '@/lib/activity';
-import { notifyEvent } from '@/lib/notifications/router';
-import type { DocumentType } from '@prisma/client';
+import { issueCertificate } from '@/lib/certificateIssue';
 import { requireCapability } from '@/lib/capabilityGate';
 
 // Enough for a reference letter; certificatePdf.ts sets a long one smaller and goes on to a further page.
@@ -29,11 +22,6 @@ const genSchema = z.object({
   signatureName: z.string().trim().max(120).optional(),
   signatureTitle: z.string().trim().max(120).optional(),
 });
-
-const META_SELECT = {
-  id: true, ownerId: true, uploaderId: true, type: true, title: true,
-  filename: true, contentType: true, size: true, version: true, isTemplate: true, createdAt: true,
-} as const;
 
 // POST — generate an org-branded PDF (certificate or reference letter) for a
 // completed internship and store it as the mentee's CERTIFICATE Document
@@ -78,68 +66,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'Internship is not completed yet' }, { status: 400 });
     }
 
-    // The issuer printed on the certificate is the RELATION's tenant, not the
-    // generating user's home org: a super admin acting inside another tenant
-    // must not stamp their own org's name on that tenant's certificate. It is
-    // also the org the mentee's portal card reads back (PortalCertificateCard),
-    // so the PDF and the LinkedIn organizationName agree.
-    const branding = await getOrgBranding(relation.orgId ?? session.user.orgId);
-    const title = certificateTitle(variant, locale);
-    const pdfBytes = await generateCertificatePdf({
-      title,
-      bodyMarkdown: body,
-      branding,
-      signatureName: signatureName || relation.mentor.fullName,
-      signatureTitle: signatureTitle || '',
-      generatedAt: new Date(),
-      locale,
+    const doc = await issueCertificate({
+      relation, variant, locale, body, signatureName, signatureTitle,
+      actor: { id: session.user.id, email: session.user.email, orgId: session.user.orgId },
     });
-
-    const prior = await prisma.document.findFirst({
-      where: { ownerId: relation.menteeId, type: 'CERTIFICATE' as DocumentType },
-      orderBy: { version: 'desc' },
-      select: { version: true },
-    });
-
-    const docTitle = `${title} — ${relation.mentee.fullName}`;
-    const doc = await prisma.document.create({
-      data: {
-        ownerId: relation.menteeId,
-        uploaderId: session.user.id,
-        type: 'CERTIFICATE',
-        title: docTitle,
-        filename: pdfFilename(docTitle),
-        contentType: 'application/pdf',
-        size: pdfBytes.length,
-        version: (prior?.version ?? 0) + 1,
-        data: pdfBytes,
-      },
-      select: META_SELECT,
-    });
-
-    await logActivity({
-      action: 'document.certificate_generate',
-      actorId: session.user.id,
-      actorEmail: session.user.email ?? null,
-      targetType: 'document',
-      targetId: doc.id,
-      detail: docTitle,
-    });
-    // The second writer of a Document (#1998): a generated certificate.
-    await emit(
-      'document.uploaded',
-      { documentId: doc.id, ownerId: relation.menteeId, type: 'CERTIFICATE', requirementId: null, version: (prior?.version ?? 0) + 1, generated: true },
-      { actor: { id: session.user.id, type: 'user' } },
-    );
-
-    // The mentee learns it is ready (#1410) — under their own 'mentorship'
-    // preference, linked to the portal card that downloads it. Only for the
-    // certificate: that card (PortalCertificateCard) shows the CERTIFICATE
-    // variant alone, so a reference letter would point at nothing. No text or
-    // title travels — the title is in the generator's locale, not the reader's.
-    if (variant === 'CERTIFICATE') {
-      await notifyEvent(relation.menteeId, 'certificate.issued', {}, { orgId: relation.orgId, dedupeKey: `certificate:${doc.id}` });
-    }
 
     return NextResponse.json({ document: doc }, { status: 201 });
   });

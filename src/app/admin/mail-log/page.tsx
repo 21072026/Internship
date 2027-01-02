@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useCapabilities } from '@/lib/capabilitiesClient';
+import { personHref } from '@/lib/personHref';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -25,6 +28,8 @@ interface Row {
   status: OrgMailLogStatus;
   category: string | null;
   to: string;
+  /** Whose address it is; null for one no account of the organization has. */
+  person: { id: string; fullName: string; role: string } | null;
   reason: string | null;
 }
 
@@ -39,6 +44,7 @@ const VARIANT: Record<OrgMailLogStatus, 'success' | 'danger' | 'default' | 'warn
 export default function OrgMailLogPage() {
   const t = useT();
   const m = t.mailLog;
+  const capabilities = { mentorship: useCapabilities().includes('mentorship') };
   const [rows, setRows] = useState<Row[] | null>(null);
   const [categories, setCategories] = useState<{ category: string; count: number }[]>([]);
   const [limited, setLimited] = useState(false);
@@ -122,7 +128,7 @@ export default function OrgMailLogPage() {
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">
           {m.filterTo}
-          <input type="email" className={field} value={to} placeholder={m.filterToPlaceholder} onChange={(e) => setList({ to: e.target.value })} data-testid="mail-log-filter-to" />
+          <input type="text" className={field} value={to} placeholder={m.filterToPlaceholder} onChange={(e) => setList({ to: e.target.value })} data-testid="mail-log-filter-to" />
         </label>
         <div role="group" aria-label={m.filterDays} className="inline-flex rounded-md border border-gray-200 p-0.5 text-sm dark:border-gray-700">
           {(['7', '30'] as const).map((d) => (
@@ -169,7 +175,12 @@ export default function OrgMailLogPage() {
                     <td role="cell" className="whitespace-nowrap py-2 pr-3 text-gray-600 dark:text-gray-400"><RelativeTime date={r.createdAt} /></td>
                     <td role="cell" data-label={m.colStatus} className="py-2 pr-3"><Badge variant={VARIANT[r.status] ?? 'default'}>{m.status[r.status] ?? r.status}</Badge></td>
                     <td role="cell" data-label={m.colCategory} className="py-2 pr-3 text-gray-700 dark:text-gray-300">{mailText.kind(r.category)}</td>
-                    <td role="cell" data-label={m.colTo} className="break-all py-2 pr-3 text-gray-800 dark:text-gray-200" data-private>{r.to}</td>
+                    <td role="cell" data-label={m.colTo} className="break-all py-2 pr-3 text-gray-800 dark:text-gray-200" data-private>
+                      {r.person && (personHref('ADMIN', r.person, capabilities)
+                        ? <Link href={personHref('ADMIN', r.person, capabilities)!} className="block break-normal font-medium text-blue-600 hover:underline dark:text-blue-400">{r.person.fullName}</Link>
+                        : <span className="block break-normal font-medium">{r.person.fullName}</span>)}
+                      {r.to}
+                    </td>
                     <td role="cell" data-label={m.colReason} className="py-2 text-xs text-gray-600 dark:text-gray-400">{mailText.reason(r.reason) ?? '—'}</td>
                   </tr>
                 ))}

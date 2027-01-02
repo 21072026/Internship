@@ -24,6 +24,7 @@ import { cohortComparison, mentorWorkload, sourceConversion, type AnalyticsScope
 import { CURRENT_LINK_WHERE, FIRST_LINK_WHERE } from '@/lib/dealChainWhere';
 import { slaCompliance } from '@/lib/slaQueue';
 import { loadInvitationFunnel } from '@/lib/invitationFunnel';
+import { mentoringTimeByMentor } from '@/lib/mentoringTime';
 import { funnelRate } from '@/lib/invitationFunnelRule';
 import { announcementReach } from '@/lib/announcementReach';
 import { announcementSentAt } from '@/lib/announcementReachRule';
@@ -195,6 +196,11 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
       active: m.active,
       reachedOutcome: m.hired,
     }));
+  },
+
+  async 'mentoring-time'(ctx) {
+    const { tenant } = await scopeOf(ctx);
+    return (await mentoringTimeByMentor(tenant, { range: within(ctx.range), person: ctx.person })).map(({ mentor, mentees, meetings, sessions, hours, logged }) => ({ mentor, mentees, meetings, sessions, hours, logged }));
   },
 
   async 'placement-outcomes'(ctx) {

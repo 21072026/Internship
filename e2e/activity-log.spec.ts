@@ -39,6 +39,17 @@ test('sign-in is recorded in the activity log and visible to admins', async ({ p
     const byName = (await (await page.request.get(`/api/admin/activity?q=${encodeURIComponent(name.toLowerCase())}`)).json()).items as { actorEmail: string; actorName: string }[];
     expect(byName.length).toBeGreaterThan(0);
     for (const row of byName) expect(row).toMatchObject({ actorEmail: email, actorName: name });
+
+    // A period: today holds the sign-in, last year does not.
+    const inPeriod = async (range: string) =>
+      (await (await page.request.get(`/api/admin/activity?q=${encodeURIComponent(email)}&${range}`)).json()).total as number;
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    expect(await inPeriod(`from=${day(-1)}&to=${day(1)}`)).toBeGreaterThan(0);
+    expect(await inPeriod(`from=${day(-400)}&to=${day(-300)}`)).toBe(0);
+    await page.goto(`/admin/activity?q=${encodeURIComponent(email)}&to=${day(-300)}`);
+    await expect(page.getByTestId('activity-filter-to')).toHaveValue(day(-300));
+    await page.getByTestId('empty-no-matches').getByRole('button').click();
+    await expect(page.getByTestId('activity-filter-to')).toHaveValue('');
     await page.context().addCookies([{ name: 'locale', value: 'tr', url: new URL('/', page.url()).href }]);
     expect(await find('giriş yaptı')).toContainEqual(expect.objectContaining({ action: 'auth.login', label: 'Giriş yaptı' }));
   } finally {

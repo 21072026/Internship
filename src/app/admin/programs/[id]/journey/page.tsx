@@ -303,9 +303,9 @@ export default function ProgramJourneyPage() {
                     </div>
                     <Badge variant={s.publishedAt ? 'success' : 'default'}>{s.publishedAt ? T.published : T.draft}</Badge>
                     <div className="flex items-center gap-1">
-                      <May permission="program.write"><button type="button" onClick={() => move(i, -1)} disabled={saving || i === 0} aria-label={T.moveUp} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => move(i, 1)} disabled={saving || i === live.length - 1} aria-label={T.moveDown} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); markSaved(); setError(null); }} aria-label={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
+                      <May permission="program.write"><button type="button" onClick={() => move(i, -1)} disabled={saving || i === 0} aria-label={T.moveUp} title={T.moveUp} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => move(i, 1)} disabled={saving || i === live.length - 1} aria-label={T.moveDown} title={T.moveDown} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); markSaved(); setError(null); }} aria-label={T.editStep} title={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
                       <Button size="sm" variant="outline" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'PATCH', { published: !s.publishedAt })} data-testid={`journey-toggle-${s.id}`}>
                         {s.publishedAt ? T.unpublish : T.publish}
                       </Button>

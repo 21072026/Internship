@@ -35,6 +35,15 @@ Nothing closes a pair by itself, so `/admin/mentorship?attention=ending` lists t
 pairs whose agreed end falls within the organisation's lead or has passed, with the extension in the
 row; the dashboard counts the same set (`endingPairWhere()`, `src/lib/quietNow.ts`, #5010).
 
+## Certificates when a programme ends
+
+`/admin/mentorship?attention=certificate-missing` lists the completed pairs whose mentee has no
+certificate from this pairing (`certificateMissingWhere()`, `src/lib/certificatesMissing.ts`; "issued"
+is the portal card's reading, `src/lib/certificateLinkedIn.ts`). The pairs ticked there get one each
+through `POST /api/admin/mentorship/certificates`; the single form and the bulk action share one writer,
+`issueCertificate()` (`src/lib/certificateIssue.ts`). Whoever has one is skipped, so a second run is
+harmless. Reference letters are never written in bulk.
+
 ## Extending
 
 `extendRelation()` (`src/lib/relationExtend.ts`) is the only writer of an

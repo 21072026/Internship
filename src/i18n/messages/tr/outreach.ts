@@ -129,7 +129,7 @@ const messages: typeof en = {
     filterStatus: 'Durum',
     filterCategory: 'Tür',
     filterTo: 'Alıcı',
-    filterToPlaceholder: 'ad@ornek.com',
+    filterToPlaceholder: 'Ad ya da e-posta',
     filterDays: 'Dönem',
     lastDays: 'Son {n} gün',
     all: 'Tümü',

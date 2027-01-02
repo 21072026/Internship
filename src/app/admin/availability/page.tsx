@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useT } from '@/i18n/client';
 import { AvailabilityEditor } from '@/components/availability/AvailabilityEditor';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -55,12 +55,12 @@ export default function AdminAvailabilityPage() {
         ) : mentors && mentors.length === 0 ? (
           <p data-testid="admin-availability-no-mentors" className="text-sm text-gray-500">{a.noMentors}</p>
         ) : (
-          <Select
+          <SearchSelect
             label={a.pickMentor}
             value={mentorId}
-            onChange={(e) => pick(e.target.value)}
+            onChange={pick}
             disabled={!mentors}
-            data-testid="admin-availability-mentor"
+            testId="admin-availability-mentor"
             options={[{ value: '', label: a.pickMentorPlaceholder }, ...(mentors ?? []).map((m) => ({ value: m.id, label: m.fullName }))]}
           />
         )}

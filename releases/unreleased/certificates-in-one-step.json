@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Internship certificates for a whole programme in one step.** `/admin/mentorship` has the filter \"Completed, no certificate yet\"; the pairs ticked there get their certificate in the chosen language, each with its own names, company and dates, signed by their mentor or by one person for all (`POST /api/admin/mentorship/certificates`). Whoever already has one is skipped, and a reference letter is still written one by one.",
+  "notes": {
+    "en": ["When a programme ends, you can issue the internship certificates for everyone in one step: Mentorships, filter \"Completed, no certificate yet\""],
+    "tr": ["Program bitince herkesin staj belgesini tek adımda oluşturabilirsin: Mentorluklar sayfasında \"Tamamladı, belgesi yok\" süzgeci"],
+    "de": ["Am Ende eines Programms stellst du die Praktikumsbescheinigungen für alle in einem Schritt aus: Filter „Abgeschlossen, noch ohne Bescheinigung“ bei den Mentorings"]
+  }
+}

@@ -273,9 +273,9 @@ export default function FormBuilderPage() {
                 <div className="min-w-[10rem] flex-1">
                   <Select label={F.fieldType} value={f.type} onChange={(e) => set(i, { type: e.target.value as FormFieldType, matchable: false, attributeKey: null })} options={FORM_FIELD_TYPES.map((x) => ({ value: x, label: F.types[x] }))} disabled={!!f.id && isPublished} data-testid={`builder-type-${i}`} />
                 </div>
-                <May permission="content.write"><button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={F.moveUp} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={F.moveDown} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label={F.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
+                <May permission="content.write"><button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={F.moveUp} title={F.moveUp} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={F.moveDown} title={F.moveDown} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label={F.remove} title={F.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {FORM_LOCALES.map((l) => (
@@ -300,7 +300,7 @@ export default function FormBuilderPage() {
                         <Input key={l} label={F.optionLabel.replace('{locale}', l.toUpperCase())} value={o.labels[l] ?? ''} onChange={(e) => optionLabel(i, oi, l, e.target.value)} id={`builder-option-${i}-${oi}-${l}`} data-testid={`builder-option-${i}-${oi}-${l}`} />
                       ))}
                       </div>
-                      <May permission="content.write"><button type="button" onClick={() => set(i, { options: f.options.filter((_, k) => k !== oi) })} disabled={f.options.length === 1} aria-label={F.removeOption} className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30" data-testid={`builder-remove-option-${i}-${oi}`}><Trash2 className="h-4 w-4" aria-hidden /></button></May>
+                      <May permission="content.write"><button type="button" onClick={() => set(i, { options: f.options.filter((_, k) => k !== oi) })} disabled={f.options.length === 1} aria-label={F.removeOption} title={F.removeOption} className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30" data-testid={`builder-remove-option-${i}-${oi}`}><Trash2 className="h-4 w-4" aria-hidden /></button></May>
                     </div>
                   ))}
                   <May permission="content.write"><Button type="button" size="sm" variant="outline" onClick={() => set(i, { options: [...f.options, newOption(f.options)] })} data-testid={`builder-add-option-${i}`}>{F.addOption}</Button></May>

@@ -743,10 +743,10 @@ export default function AdminRosterFeedsPage() {
                   <Button type="button" size="sm" variant="ghost" onClick={() => openHistory(f)} data-testid={`roster-history-${f.id}`}>
                     {L.history}
                   </Button>
-                  <May permission="org.integrations.write"><Button type="button" size="sm" variant="ghost" onClick={() => openEdit(f)} aria-label={L.edit}>
+                  <May permission="org.integrations.write"><Button type="button" size="sm" variant="ghost" onClick={() => openEdit(f)} aria-label={L.edit} title={L.edit}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setPendingDelete(f)} aria-label={L.delete}>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setPendingDelete(f)} aria-label={L.delete} title={L.delete}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button></May>
                 </div>

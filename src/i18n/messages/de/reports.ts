@@ -27,8 +27,10 @@ const messages: typeof en = {
     weeklyReportCompliance: { title: 'Wochenbericht-Abgaben', description: 'Fällige, abgegebene, fehlende und verspätete Wochenberichte je Praktikant im laufenden Zeitraum.' },
     role: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Unternehmen', SOURCE: 'Quelle', AFFILIATE: 'Partner' },
     invitationFunnel: { title: 'Einladungstrichter', description: 'Einladungen je Rolle: gesendet, geöffnet, registriert und mindestens einmal angemeldet. Zurückgezogene Einladungen, die niemand genutzt hat, zählen nicht.' },
+    mentoringTime: { title: 'Mentoring-Zeit', description: 'Je Mentor:in: getroffene Mentees, stattgefundene Meetings, geleitete Gruppensitzungen und die Stunden daraus nach geplanter Dauer. Ein regelmäßiges Meeting zählt, sobald es hier beendet oder die Teilnahme erfasst wurde. Von Hand eingetragene Meetings haben keine Dauer und stehen in einer eigenen Spalte.' },
     announcementReach: { title: 'Reichweite von Ankündigungen', description: 'Jede gesendete Ankündigung: Empfänger, per E-Mail versendet und in der App gelesen. Die Lesezahl bleibt unter 5 Empfängern leer und sobald die Aufbewahrungsfrist die App-Kopien entfernt hat.', everyone: 'Alle', targeted: 'Zielgruppe' },
     col: {
+      menteesMet: 'Getroffene Mentees', meetingsHeld: 'Meetings', groupSessions: 'Gruppensitzungen', hours: 'Stunden', loggedByHand: 'Von Hand eingetragen',
       metric: 'Kennzahl', value: 'Wert', share: 'Anteil',
       stage: 'Phase', count: 'Anzahl', cohort: 'Kohorte', total: 'Gesamt', inProgress: 'Laufend', reachedOutcome: 'Letzte Phase erreicht',
       dropped: 'Abgebrochen', conversion: 'Konversion', avgDaysToOutcome: 'Ø Tage bis zur letzten Phase', source: 'Quelle', inPipeline: 'In der Pipeline',
@@ -156,7 +158,8 @@ const messages: typeof en = {
   },
   adminInsights: {
     title: 'Einblicke',
-    intro: 'Was ein Stapel Freitext sagt, als Themen, die du nachprüfen kannst — jedes Thema öffnet die Zeilen dahinter. Erzeugt auf Anfrage, nie beim Laden der Seite.',
+    intro: 'Was in Bewertungen und Wochenberichten geschrieben wurde, an einem Ort. Eine Zusammenfassung ordnet es nach Themen, die du nachprüfen kannst: Jedes Thema öffnet die Texte dahinter.',
+    rowsTitle: 'Die Texte, neueste zuerst',
     tabs: { evaluations: 'Kommentare aus Bewertungen', weeklyReports: 'Hindernisse aus Wochenberichten' },
     from: 'Von',
     to: 'Bis',
@@ -180,7 +183,7 @@ const messages: typeof en = {
       quotes_dropped: '{n} Zitate, die so nicht wörtlich in den Zeilen stehen, wurden weggelassen.',
     },
     reasons: {
-      not_configured: 'KI ist hier nicht eingerichtet — alle Zahlen auf dieser Seite sind auch ohne sie vollständig.',
+      not_configured: 'KI ist hier nicht eingerichtet, deshalb gibt es keine Zusammenfassung. Die Texte stehen alle unten.',
       quota_exceeded: 'Das KI-Kontingent dieses Monats ist aufgebraucht.',
       disabled: 'KI ist für diese Organisation abgeschaltet — alle Zahlen auf dieser Seite sind auch ohne sie vollständig.',
       provider_error: 'Der KI-Dienst antwortet gerade nicht. Versuche es später erneut.',

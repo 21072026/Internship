@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import Link from 'next/link';
-import { Archive, ArchiveRestore, Columns3, Copy, Megaphone, Pencil, Route, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, Award, Columns3, Copy, Megaphone, Pencil, Route, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -34,9 +34,17 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { knownValue } from '@/lib/listUrlState';
 import { notArchived } from '@/lib/notArchived';
 import { useToast } from '@/components/ui/Toast';
+import { saveFile } from '@/lib/saveFile';
+import { pdfFilename } from '@/lib/download';
 import { May } from '@/lib/adminTierClient';
+import { useHasCapability } from '@/lib/capabilitiesClient';
+import { CERTIFICATE_MISSING_FILTER } from '@/lib/certificateTemplates';
+import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 
 const SHOW = ['', 'archived'] as const;
+
+/** What a programme about to be archived still has open (`/api/cohorts/[id]/open-items`). */
+interface OpenItems { running: number; evaluationsDue: number; certificatesMissing: number }
 
 interface Cohort {
   id: string;
@@ -66,6 +74,8 @@ export default function AdminCohortsPage() {
   const [failed, setFailed] = useState(false);
   const { values: { search, sort: order, show: shown }, set } = useListState({ search: '', sort: '', show: '' });
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+  const [archiving, setArchiving] = useState<{ cohort: Cohort; open: OpenItems } | null>(null);
+  const hasEvaluations = useHasCapability('evaluations');
   // The clone dialog (#1643): the source, and the name/term the new programme gets.
   const [cloning, setCloning] = useState<{ id: string; name: string } | null>(null);
   const [cloneName, setCloneName] = useState('');
@@ -136,6 +146,37 @@ export default function AdminCohortsPage() {
       setSaving(false);
     }
   };
+
+  // What was issued, in one file to print; nothing issued yet is said, not downloaded.
+  const downloadCertificates = async (c: Cohort) => {
+    setSaving(true);
+    try {
+      const res = await sendRequest(`/api/cohorts/${c.id}/certificates`);
+      if (res.ok) saveFile(await res.blob(), pdfFilename(`${t.cohorts.certificates} ${c.name}`));
+      else {
+        const body = await res.json().catch(() => ({}));
+        toast(body.code === 'no_certificates' ? t.cohorts.certificatesNone.replace('{name}', c.name) : adminFailure(res, body, t), 'error');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // A programme with something left open says so first, with the lists to finish it in.
+  const startArchive = async (c: Cohort) => {
+    setSaving(true);
+    const got = await loadJson<OpenItems>(`/api/cohorts/${c.id}/open-items`);
+    setSaving(false);
+    if (got.state === 'ok' && got.data.running + got.data.evaluationsDue + got.data.certificatesMissing > 0) setArchiving({ cohort: c, open: got.data });
+    else await archive(c, true);
+  };
+  const openLists = archiving
+    ? [
+        { key: 'running', n: archiving.open.running, label: t.cohorts.runningPairs, query: 'status=ACTIVE' },
+        { key: 'evaluations', n: hasEvaluations ? archiving.open.evaluationsDue : 0, label: t.relationSchedule.evaluationFilter, query: `attention=${EVALUATION_DUE_FILTER}` },
+        { key: 'certificates', n: archiving.open.certificatesMissing, label: t.certificatesBulk.filter, query: `attention=${CERTIFICATE_MISSING_FILTER}` },
+      ].filter((item) => item.n > 0)
+    : [];
 
   const impact = useDeleteImpact();
 
@@ -292,12 +333,13 @@ export default function AdminCohortsPage() {
                           <MoreMenu inline label={`${t.common.moreActions}: ${c.name}`} testId={`cohort-actions-${c.id}`}>
                             <Link href={`/admin/mentorship?status=ACTIVE&program=${encodeURIComponent(c.id)}`} data-testid={`cohort-pairs-${c.id}`} className={MENU_LINK}><Users className="h-4 w-4" aria-hidden />{t.cohorts.runningPairs}</Link>
                             <Link href={`/admin/board?program=${encodeURIComponent(c.id)}`} data-testid={`cohort-board-${c.id}`} className={MENU_LINK}><Columns3 className="h-4 w-4" aria-hidden />{t.nav.board}</Link>
+                            <Button variant="ghost" size="sm" onClick={() => void downloadCertificates(c)} disabled={saving} data-testid={`cohort-certificates-${c.id}`}><Award className="h-4 w-4" aria-hidden />{t.cohorts.certificatesFile}</Button>
                             <May permission="content.write" wholeOrg><Link href={`/admin/announcements?cohort=${encodeURIComponent(c.id)}`} data-testid={`cohort-announce-${c.id}`} className={MENU_LINK}><Megaphone className="h-4 w-4" aria-hidden />{t.cohorts.writeTo}</Link></May>
                             <Link href={`/admin/programs/${c.id}/journey`} data-testid={`cohort-journey-${c.id}`} className={MENU_LINK}><Route className="h-4 w-4" aria-hidden />{t.programJourney.journeyLink}</Link>
                             <May permission="program.read" wholeOrg><Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} data-testid={`cohort-eligibility-${c.id}`} className={MENU_LINK}><ShieldCheck className="h-4 w-4" aria-hidden />{t.eligibility.link}</Link></May>
                             <May permission="program.write" wholeOrg><Button variant="ghost" size="sm" onClick={() => startClone(c)} disabled={saving} data-testid={`cohort-clone-${c.id}`}><Copy className="h-4 w-4" aria-hidden />{t.cohorts.clone}</Button></May>
                             <May permission="program.write">
-                              <Button variant="ghost" size="sm" onClick={() => void archive(c, !c.archivedAt)} disabled={saving} data-testid={`cohort-archive-${c.id}`}>{c.archivedAt ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}{c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt}</Button>
+                              <Button variant="ghost" size="sm" onClick={() => void (c.archivedAt ? archive(c, false) : startArchive(c))} disabled={saving} data-testid={`cohort-archive-${c.id}`}>{c.archivedAt ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}{c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt}</Button>
                               <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => remove(c)} disabled={saving} data-testid={`cohort-delete-${c.id}`}><Trash2 className="h-4 w-4" aria-hidden />{t.common.delete}</Button>
                             </May>
                           </MoreMenu>
@@ -328,6 +370,27 @@ export default function AdminCohortsPage() {
       confirmDisabled={!cloneName.trim()}
       onConfirm={confirmClone}
       onCancel={() => setCloning(null)}
+    />
+    <ConfirmDialog
+      open={archiving !== null}
+      title={archiving ? t.cohorts.archiveOpenTitle.replace('{name}', archiving.cohort.name) : ''}
+      message={
+        <div className="space-y-2 text-left" data-testid="cohort-archive-open">
+          <p>{t.cohorts.archiveOpenIntro}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {openLists.map((item) => (
+              <li key={item.key}>
+                <Link href={`/admin/mentorship?program=${encodeURIComponent(archiving?.cohort.id ?? '')}&${item.query}`} data-testid={`cohort-open-${item.key}`} className="text-blue-600 hover:underline dark:text-blue-400">{item.label}: {item.n}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      }
+      cancelLabel={t.common.cancel}
+      confirmLabel={t.cohorts.archiveAnyway}
+      loading={saving}
+      onConfirm={() => { const c = archiving?.cohort; setArchiving(null); if (c) void archive(c, true); }}
+      onCancel={() => setArchiving(null)}
     />
     <ConfirmDialog
       open={pendingDelete !== null}

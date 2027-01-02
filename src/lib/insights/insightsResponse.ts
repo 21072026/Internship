@@ -38,9 +38,11 @@ import {
 } from '@/lib/insights/openTextSources';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** The window a screen opens on: a quarter of evaluations, a month of diaries. */
-export const DEFAULT_WINDOW_DAYS: Record<InsightKind, number> = { evaluations: 90, 'weekly-reports': 28 };
+/** The window a screen opens on, both ends included: the period presets "last 90 days" and "last 30 days". */
+export const DEFAULT_WINDOW_DAYS: Record<InsightKind, number> = { evaluations: 90, 'weekly-reports': 30 };
 const MAX_WINDOW_DAYS = 366;
+/** How many texts the page lists; a shorter period reaches the older ones. */
+const ROWS_SHOWN = 100;
 
 const isoDate = z.string().max(40).refine((v) => !Number.isNaN(new Date(v).getTime()), 'invalid date');
 
@@ -56,7 +58,7 @@ export type InsightRequest = z.infer<typeof insightFiltersSchema>;
 /** The request's window, defaulted and bounded (a year at most: one prompt, not an archive). */
 export function resolveFilters(kind: InsightKind, input: InsightRequest, now = new Date()): InsightFilters | null {
   const to = input.to ? new Date(input.to) : now;
-  const from = input.from ? new Date(input.from) : new Date(to.getTime() - DEFAULT_WINDOW_DAYS[kind] * DAY);
+  const from = input.from ? new Date(input.from) : new Date(to.getTime() - (DEFAULT_WINDOW_DAYS[kind] - 1) * DAY);
   if (from > to || to.getTime() - from.getTime() > MAX_WINDOW_DAYS * DAY) return null;
   return { from, to, cohortId: input.cohortId ?? null };
 }
@@ -86,6 +88,8 @@ export interface InsightsBody {
   caveats: OpenTextCaveat[];
   /** Only the rows a theme or a quote points at — what the click-through opens. */
   sources: SourceRow[];
+  /** The texts themselves, newest first: the page is worth opening without a summary. */
+  rows: SourceRow[];
   figures: WeeklyDigestFigures | null;
 }
 
@@ -137,6 +141,7 @@ export async function insightsResponse(
     reason: null,
     caveats: [],
     sources: [],
+    rows: [...sources.values()].slice(0, ROWS_SHOWN),
     figures,
   };
 

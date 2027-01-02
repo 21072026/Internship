@@ -5,9 +5,9 @@ import { parseOrgMailLogQuery, mailLogReason } from '../../src/lib/orgMailLogRul
 
 test('only known values reach the query; anything else is no filter', () => {
   assert.deepEqual(parseOrgMailLogQuery(new URLSearchParams('status=FAILED&category=mentee-assigned&to=Rep@Shop.Example&days=30')), {
-    status: 'FAILED', category: 'mentee-assigned', to: 'rep@shop.example', days: 30,
+    status: 'FAILED', category: 'mentee-assigned', to: 'Rep@Shop.Example', days: 30,
   });
-  assert.deepEqual(parseOrgMailLogQuery(new URLSearchParams('status=DROP TABLE&category=%25&to=nope&days=365')), {
+  assert.deepEqual(parseOrgMailLogQuery(new URLSearchParams('status=DROP TABLE&category=%25&to=%20&days=365')), {
     status: null, category: null, to: null, days: 7,
   });
 });

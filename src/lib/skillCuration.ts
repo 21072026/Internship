@@ -17,6 +17,7 @@
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { searchWhere } from '@/lib/searchText';
 import { normalizeSkillName, skillKey } from '@/lib/skills';
 import { seedSkillTaxonomy } from '@/lib/skillsResolve';
 import { USER_SKILL_FOLD_SELECT, foldUserSkillRow } from '@/lib/skillLevels';
@@ -75,11 +76,9 @@ export async function listSkills(orgId: string, query: SkillListQuery = {}) {
     ...(q
       ? {
           OR: [
-            { labelEn: { contains: q } },
-            { labelTr: { contains: q } },
-            { labelDe: { contains: q } },
-            { key: { contains: folded } },
-            { aliases: { some: { key: { contains: folded } } } },
+            searchWhere<Prisma.SkillWhereInput>(q, (text) => [{ labelEn: text }, { labelTr: text }, { labelDe: text }]),
+            // A text of signs only has no key, and an empty one would match every skill.
+            ...(folded ? [{ key: { contains: folded } }, { aliases: { some: { key: { contains: folded } } } }] : []),
           ],
         }
       : {}),

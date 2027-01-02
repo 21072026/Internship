@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "Group sessions: an admin downloads a session's participants with registration and attendance as a CSV file (`/api/admin/export/group-session?event=`).",
+  "notes": {
+    "en": [
+      "Group sessions: download who signed up and who came as a file, for example as proof of participation."
+    ],
+    "tr": [
+      "Grup oturumları: kimin kaydolduğunu ve kimin geldiğini dosya olarak indirebilirsin, örneğin katılım belgesi için."
+    ],
+    "de": [
+      "Gruppensitzungen: Lade herunter, wer sich angemeldet hat und wer da war, zum Beispiel als Teilnahmenachweis."
+    ]
+  }
+}

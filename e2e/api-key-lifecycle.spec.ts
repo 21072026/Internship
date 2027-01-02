@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser } from './helpers/auth';
 import { setOrgFeatureFor } from './helpers/entitlements';
+import { cancelConfirmDialog, confirmDialog } from './helpers/confirm';
 
 // API key lifecycle (#1545): an API key is no longer "a name and a hash".
 // It records who minted it, when it stops being valid, what it may read, and
@@ -112,6 +113,11 @@ test('revoking a key is soft: the row survives with revokedAt set', async ({ pag
     // A key minted without an expiry is flagged in the list.
     await page.goto('/admin/integrations?tab=api');
     await expect(page.getByTestId(`api-key-no-expiry-${id}`)).toBeVisible();
+
+    // The question names the key and says what stops.
+    await page.getByTestId(`api-key-revoke-${id}`).filter({ visible: true }).first().click();
+    await expect(confirmDialog(page)).toContainText(keyName);
+    await cancelConfirmDialog(page);
 
     const revoked = await page.request.delete(`/api/admin/api-keys?id=${id}`);
     expect(revoked.ok()).toBeTruthy();

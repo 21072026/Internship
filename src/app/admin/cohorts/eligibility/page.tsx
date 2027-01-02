@@ -252,7 +252,7 @@ function EligibilityPage() {
           <button type="button" aria-label={interpolate(e.editRule, { attribute: labelOf(r.attribute) })} title={t.common.edit} disabled={busy} className="p-1.5 text-gray-400 hover:text-blue-600" data-testid={`eligibility-edit-${r.id}`} onClick={() => edit(r)}>
             <Pencil className="h-4 w-4" />
           </button>
-          <button type="button" aria-label={t.common.delete} disabled={busy} className="p-1.5 text-gray-400 hover:text-red-600" onClick={() => deleteRule(r)}>
+          <button type="button" aria-label={t.common.delete} title={t.common.delete} disabled={busy} className="p-1.5 text-gray-400 hover:text-red-600" onClick={() => deleteRule(r)}>
             <Trash2 className="h-4 w-4" />
           </button>
           </span>

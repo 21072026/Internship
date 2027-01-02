@@ -501,6 +501,8 @@ const messages: typeof en = {
     'tag.updated': 'Etiket değişti',
     'testimonial.excerpt_approved': 'Referansı yazarı onayladı',
     'testimonial.excerpt_declined': 'Referansı yazarı reddetti',
+    'testimonial.skipped': 'Referans adayı kenara ayrıldı',
+    'testimonial.unskipped': 'Referans adayı geri alındı',
     'testimonial.excerpt_discarded': 'Referans taslağı silindi',
     'testimonial.excerpt_drafted': 'Referans kısaltıldı',
     'testimonial.publish': 'Referans yayımlandı',

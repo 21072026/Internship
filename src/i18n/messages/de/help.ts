@@ -803,8 +803,9 @@ const messages: typeof en = {
         title: 'Wenn ein Programm endet',
         steps: [
           'Unter „Mentorings“ zeigt der Filter „Enddatum naht oder ist vorbei“ die Tandems, die auslaufen. Hake sie an und verlängere sie gemeinsam, oder wähle „Als abgeschlossen markieren“. Beide Seiten erfahren davon.',
+          'Auf derselben Seite zeigt der Filter „Abgeschlossen, noch ohne Bescheinigung“, wem die Praktikumsbescheinigung noch fehlt. Hake sie an und stelle die Bescheinigungen gemeinsam aus.',
           'Für die nächste Runde öffnest du unter „Kohorten“ das Menü der Kohorte und wählst „Für die nächste Aufnahme kopieren“.',
-          'Archiviere die beendete Kohorte. Sie wird für Neues nicht mehr angeboten; ihre Personen und Berichte bleiben, wie sie sind.',
+          'Archiviere die beendete Kohorte. Sie wird für Neues nicht mehr angeboten; ihre Personen und Berichte bleiben, wie sie sind. Laufen noch Mentorings oder fehlen Bescheinigungen, sagt dir die Seite das vorher, mit Link zur Liste.',
         ],
       },
       requests: {

@@ -102,14 +102,14 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     await noteLocked(res);
     await load();
   };
-  const remove = async (id: string) => {
-    if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.common.delete, danger: true }))) return;
+  const remove = async ({ id, url: to }: Drain) => {
+    if (!(await confirm({ message: t.integrations.drainDeleteConfirm.replace('{url}', () => to), confirmLabel: t.common.delete, danger: true }))) return;
     await write(`/api/admin/audit-drains?id=${id}`, { method: 'DELETE' });
     await load();
   };
   const [acting, once] = useOnce();
   const rotate = (id: string) => once(async () => {
-    if (!(await confirm({ message: t.integrations.rotateSecretConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
+    if (!(await confirm({ message: t.integrations.drainRotateConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
     const res = await write(`/api/admin/audit-drains/rotate-secret?id=${id}`, { method: 'POST' });
     if (res.ok) setSecret((await res.json()).secret);
   });
@@ -203,7 +203,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
                     </Button>
                     <Button size="sm" variant="ghost" data-testid={`audit-drain-test-${d.id}`} disabled={acting} onClick={() => sendTest(d.id)}>{t.integrations.auditStreamSendTest}</Button>
                     <Button size="sm" variant="ghost" disabled={acting} onClick={() => rotate(d.id)}>{t.integrations.rotateSecret}</Button>
-                    <button onClick={() => remove(d.id)} aria-label={t.common.delete} data-testid={`audit-drain-delete-${d.id}`} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                    <button onClick={() => remove(d)} aria-label={t.common.delete} title={t.common.delete} data-testid={`audit-drain-delete-${d.id}`} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>
               </div>

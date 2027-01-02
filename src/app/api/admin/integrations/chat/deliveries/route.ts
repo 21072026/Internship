@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { codeDefault } from '@/lib/notifications/templates';
+import { eventDef } from '@/lib/notifications/catalog';
+import { getLocale } from '@/i18n/server';
 import { CHAT_LEDGER_MAX, listChatDeliveries } from '@/lib/chat/workspaces';
 
 // GET ?workspaceId=…&limit=50 — the chat delivery ledger (#1960): the newest
@@ -19,5 +23,13 @@ export async function GET(request: Request) {
   if (!workspaceId) return NextResponse.json({ error: 'workspaceId required' }, { status: 400 });
   const items = await listChatDeliveries(orgId, workspaceId, Number(sp.get('limit')) || CHAT_LEDGER_MAX);
   if (!items) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  return NextResponse.json({ items });
+  // What it was about, in the admin's words: the event's own line with the names left open.
+  const dict = await emailDictionary(await getLocale(), orgId);
+  return NextResponse.json({
+    items: items.map((d) => {
+      const def = eventDef(d.eventKey);
+      const open = Object.fromEntries((def?.params ?? []).map((p) => [p, '…']));
+      return { ...d, event: def ? codeDefault(d.eventKey, dict, open).subject : d.eventKey };
+    }),
+  });
 }

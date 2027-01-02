@@ -122,12 +122,12 @@ export function PersonNotesPanel({ userId, relationId = null }: { userId: string
                   {mayWrite && (
                     <div className="flex items-center gap-2 print:hidden">
                       {n.mine && (
-                        <button type="button" onClick={() => setEditing({ id: n.id, body: n.body })} aria-label={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">
+                        <button type="button" onClick={() => setEditing({ id: n.id, body: n.body })} aria-label={t.common.edit} title={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">
                           <Pencil className="h-4 w-4" />
                         </button>
                       )}
                       {(n.mine || wholeOrg) && (
-                        <button type="button" onClick={() => void remove(n)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400">
+                        <button type="button" onClick={() => void remove(n)} aria-label={t.common.delete} title={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       )}

@@ -505,6 +505,8 @@ const messages = {
     'tag.updated': 'Tag changed',
     'testimonial.excerpt_approved': 'Testimonial approved by its author',
     'testimonial.excerpt_declined': 'Testimonial declined by its author',
+    'testimonial.skipped': 'Testimonial candidate set aside',
+    'testimonial.unskipped': 'Testimonial candidate brought back',
     'testimonial.excerpt_discarded': 'Testimonial draft discarded',
     'testimonial.excerpt_drafted': 'Testimonial shortened',
     'testimonial.publish': 'Testimonial published',

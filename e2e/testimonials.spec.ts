@@ -192,7 +192,16 @@ test('a published quote goes offline only after a yes, and a draft can be taken 
   await expect.poll(async () => (await row()).publicExcerpt).toBeNull();
   expect((await row()).comment).toBe(SECRET_COMMENT);
   await page.getByTestId('testimonials-tab-candidates').click();
-  await expect(page.getByTestId(`testimonial-row-${evaluationId}`)).toBeVisible();
+  const card = page.getByTestId(`testimonial-row-${evaluationId}`);
+  await expect(card).toBeVisible();
+  // Not one to quote: out of the candidates, and back.
+  await page.getByTestId(`testimonial-skip-${evaluationId}`).click();
+  await expect(card).toHaveCount(0);
+  await page.getByTestId('testimonials-tab-skipped').click();
+  await page.getByTestId(`testimonial-unskip-${evaluationId}`).click();
+  await expect(card).toHaveCount(0);
+  await page.getByTestId('testimonials-tab-candidates').click();
+  await expect(card).toBeVisible();
 
   // Back as it was, for the public pages below.
   await prisma.evaluation.update({ where: { id: evaluationId }, data: { publicExcerpt: EXCERPT, excerptApprovedAt: live.excerptApprovedAt, publishedAt: live.publishedAt, sharedPublicly: true } });

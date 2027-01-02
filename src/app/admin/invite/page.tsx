@@ -13,6 +13,7 @@ import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { Send, Mail, Copy, Check, CheckCircle2, Circle } from 'lucide-react';
@@ -382,7 +383,7 @@ export default function InvitePage() {
             {/* "Click the link and you are connected" (#51): the same behaviour a
                 mentor's own invite has, now available to an admin for either side. */}
             {watchedRole === 'MENTEE' && (
-              <Select
+              <SearchSelect
                 label={t.invite.connectMentor}
                 // Full or paused mentors stay in the list and stay selectable
                 // (#942) — the capacity/status suffix is advisory only, never
@@ -394,7 +395,9 @@ export default function InvitePage() {
                     label: `${m.fullName} · ${formatMentorAvailability(m, t.mentorAvailability)}`,
                   })),
                 ]}
-                {...register('mentorId')}
+                value={watch('mentorId') ?? ''}
+                onChange={(id) => setValue('mentorId', id, { shouldDirty: true })}
+                testId="invite-connect-mentor"
               />
             )}
             {watchedRole === 'MENTEE' && mentorsFailed && (
@@ -414,10 +417,12 @@ export default function InvitePage() {
               />
             )}
             {watchedRole !== 'ADMIN' && hasProjects && (
-              <Select
+              <SearchSelect
                 label={t.invite.addToProject}
                 options={[{ value: '', label: '—' }, ...projectOptions.items.map((p) => ({ value: p.id, label: p.name }))]}
-                {...register('projectId')}
+                value={watch('projectId') ?? ''}
+                onChange={(id) => setValue('projectId', id, { shouldDirty: true })}
+                testId="invite-project"
               />
             )}
             {watchedRole !== 'ADMIN' && <OptionsError of={[projectOptions]} testId="invite-projects-error" />}

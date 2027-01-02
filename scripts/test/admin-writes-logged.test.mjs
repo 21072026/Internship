@@ -25,6 +25,7 @@ const LOGGED_IN = {
   'mail-queue/[id]/cancel': 'lib/mailQueueAdmin',
   'mail-queue/[id]/retry': 'lib/mailQueueAdmin',
   'mentorship/extend': 'lib/relationExtend',
+  'mentorship/certificates': 'lib/certificateIssue',
   'mentorship-requests': 'lib/mentorshipDecision',
   'organizations/[id]': 'lib/orgDeletion',
   'organizations/[id]/archive': 'lib/orgLifecycle',

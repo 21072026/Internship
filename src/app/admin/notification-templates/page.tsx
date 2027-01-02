@@ -12,7 +12,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT, useLocale } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { locales, type Locale } from '@/i18n/config';
+import { locales, type Locale, localeNames } from '@/i18n/config';
 import type { EmailGroupId } from '@/lib/emailGroups';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
@@ -42,8 +42,6 @@ type LocaleState = {
 };
 type EventRow = { key: string; unused: boolean; plain: boolean; tags: string[]; locales: Record<Locale, LocaleState> };
 type Group = { group: EmailGroupId; events: EventRow[] };
-
-const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
 
 export default function NotificationTemplatesPage() {
   const t = useT();
@@ -266,7 +264,7 @@ export default function NotificationTemplatesPage() {
                     data-testid={`template-lang-${l}`}
                     className={`rounded-lg border px-3 py-1 ${lang === l ? 'border-blue-600 bg-blue-50 text-blue-700 font-medium' : 'border-gray-300 text-gray-700'}`}
                   >
-                    {LANGUAGE_NAMES[l]}
+                    {localeNames[l]}
                     {event.locales[l].overridden ? ' •' : ''}
                   </button>
                 ))}

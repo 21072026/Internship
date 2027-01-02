@@ -351,7 +351,7 @@ export default function AdminAutomationsPage() {
                   </select>
                 </div>
                 <div className="min-w-[12rem] flex-1">{actionParams(a, (next) => setDraft({ ...draft, actions: draft.actions.map((x, j) => (j === i ? next : x)) }))}</div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ ...draft, actions: draft.actions.filter((_, j) => j !== i) })} disabled={draft.actions.length <= 1} aria-label={A.remove}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ ...draft, actions: draft.actions.filter((_, j) => j !== i) })} disabled={draft.actions.length <= 1} aria-label={A.remove} title={A.remove}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

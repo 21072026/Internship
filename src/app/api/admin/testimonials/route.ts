@@ -54,6 +54,7 @@ export async function GET(request: Request) {
         publicExcerpt: true,
         excerptApprovedAt: true,
         publishedAt: true,
+        testimonialSkippedAt: true,
         sharedPublicly: true,
         createdAt: true,
         authorId: true,
@@ -82,6 +83,7 @@ export async function GET(request: Request) {
         publicExcerpt: e.publicExcerpt,
         excerptApprovedAt: e.excerptApprovedAt,
         publishedAt: e.publishedAt,
+        skippedAt: e.testimonialSkippedAt,
         createdAt: e.createdAt,
         authorName: e.authorId === e.relation.mentorId ? e.relation.mentor.fullName : e.relation.mentee.fullName,
         authorRole: e.authorId === e.relation.mentorId ? 'mentor' : 'mentee',
@@ -93,11 +95,11 @@ export async function GET(request: Request) {
 
 const patchSchema = z.object({
   evaluationId: z.string().min(1),
-  action: z.enum(['saveExcerpt', 'discard', 'publish', 'unpublish']),
+  action: z.enum(['saveExcerpt', 'discard', 'skip', 'unskip', 'publish', 'unpublish']),
   excerpt: z.string().max(1000).optional(),
 });
 
-// PATCH — the four moderation moves. Publish is server-side strict: excerpt
+// PATCH — the moderation moves. Publish is server-side strict: excerpt
 // present, author approval present, both consents STILL active.
 export async function PATCH(request: Request) {
   const gate = await requirePermission('content.write', { request });
@@ -140,7 +142,7 @@ export async function PATCH(request: Request) {
       // exact wording, not the idea of one.
       await prisma.evaluation.update({
         where: { id: evaluationId },
-        data: { publicExcerpt: text, excerptApprovedAt: null, publishedAt: null, sharedPublicly: false },
+        data: { publicExcerpt: text, excerptApprovedAt: null, publishedAt: null, sharedPublicly: false, testimonialSkippedAt: null },
       });
       await notifyEvent(evaluation.authorId, 'testimonial.approvalRequested', {});
       await logActivity({
@@ -164,6 +166,25 @@ export async function PATCH(request: Request) {
       if (count === 0) return NextResponse.json({ error: 'Published', code: 'testimonial_published' }, { status: 409 });
       await logActivity({
         action: 'testimonial.excerpt_discarded',
+        actorId: session.user.id,
+        actorEmail: session.user.email ?? null,
+        targetType: 'evaluation',
+        targetId: evaluationId,
+        request,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // A comment that will not become a quote leaves the candidates, and comes back
+    // on request. One that is a draft already is discarded instead.
+    if (action === 'skip' || action === 'unskip') {
+      const { count } = await prisma.evaluation.updateMany({
+        where: { id: evaluationId, publicExcerpt: null },
+        data: { testimonialSkippedAt: action === 'skip' ? new Date() : null },
+      });
+      if (count === 0) return NextResponse.json({ error: 'There is an excerpt already', code: 'conflict' }, { status: 409 });
+      await logActivity({
+        action: action === 'skip' ? 'testimonial.skipped' : 'testimonial.unskipped',
         actorId: session.user.id,
         actorEmail: session.user.email ?? null,
         targetType: 'evaluation',

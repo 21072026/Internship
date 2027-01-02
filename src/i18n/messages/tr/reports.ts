@@ -27,8 +27,10 @@ const messages: typeof en = {
     weeklyReportCompliance: { title: 'Haftalık rapor uyumu', description: 'Bu dönem stajyer başına beklenen, teslim edilen, eksik ve geç haftalık raporlar.' },
     role: { ADMIN: 'Yönetici', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Şirket', SOURCE: 'Kaynak', AFFILIATE: 'İş ortağı' },
     invitationFunnel: { title: 'Davet hunisi', description: 'Rol başına davetler: gönderilen, açılan, kayıt olunan ve en az bir kez giriş yapılan. Kimsenin kullanmadığı geri çekilmiş davetler sayılmaz.' },
+    mentoringTime: { title: 'Mentorluk süresi', description: 'Mentor başına: görüştüğü mentee, yapılan toplantı, düzenlediği grup oturumu ve bunların planlanan süreye göre toplam saati. Düzenli bir toplantı, burada bitirildiğinde ya da katılımı kaydedildiğinde sayılır. Elle yazılan toplantıların süresi bilinmez, bu yüzden ayrı sütunda durur.' },
     announcementReach: { title: 'Duyuru erişimi', description: 'Gönderilen her duyuru: alıcılar, e-posta gidenler ve uygulamada okuyanlar. Okunma sayısı 5 alıcının altında ve bildirim saklama süresi uygulama içi kopyaları sildikten sonra boş bırakılır.', everyone: 'Herkes', targeted: 'Hedefli' },
     col: {
+      menteesMet: 'Görüştüğü mentee', meetingsHeld: 'Yapılan toplantı', groupSessions: 'Grup oturumu', hours: 'Saat', loggedByHand: 'Elle kaydedilen',
       metric: 'Ölçüt', value: 'Değer', share: 'Pay',
       stage: 'Aşama', count: 'Sayı', cohort: 'Kohort', total: 'Toplam', inProgress: 'Devam eden', reachedOutcome: 'Son aşamaya ulaşan',
       dropped: 'Ayrılan', conversion: 'Dönüşüm', avgDaysToOutcome: 'Son aşamaya ort. gün', source: 'Kaynak', inPipeline: 'Pipeline\'da',
@@ -156,7 +158,8 @@ const messages: typeof en = {
   },
   adminInsights: {
     title: 'İçgörüler',
-    intro: 'Bir yığın serbest metnin ne söylediği, doğrulayabileceğin temalar olarak — her tema arkasındaki satırları açar. İstek üzerine üretilir, sayfa açılırken asla.',
+    intro: 'Değerlendirmelerde ve haftalık raporlarda yazılanlar tek yerde. Özet bunları doğrulayabileceğin temalara ayırır: her tema arkasındaki metinleri açar.',
+    rowsTitle: 'Metinler, en yeniden eskiye',
     tabs: { evaluations: 'Değerlendirme yorumları', weeklyReports: 'Haftalık rapor engelleri' },
     from: 'Başlangıç',
     to: 'Bitiş',
@@ -180,7 +183,7 @@ const messages: typeof en = {
       quotes_dropped: 'Satırlarda kelimesi kelimesine geçmeyen {n} alıntı çıkarıldı.',
     },
     reasons: {
-      not_configured: 'Yapay zekâ burada kurulu değil — bu sayfadaki tüm rakamlar onsuz da eksiksiz.',
+      not_configured: 'Yapay zekâ burada kurulu değil, bu yüzden özet yok. Metinlerin hepsi aşağıda.',
       quota_exceeded: 'Bu ayın yapay zekâ kotası doldu.',
       disabled: 'Bu kurumda yapay zekâ kapalı — bu sayfadaki tüm rakamlar onsuz da eksiksiz.',
       provider_error: 'Yapay zekâ hizmeti şu anda yanıt vermiyor. Daha sonra tekrar dene.',

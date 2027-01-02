@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
-import { locales, type Locale } from '@/i18n/config';
+import { locales, type Locale, localeNames } from '@/i18n/config';
 import {
   TERM_DEFAULTS,
   TERM_FORMS,
@@ -28,8 +28,6 @@ import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 type Draft = Record<Locale, Record<TermToken, Record<TermForm, string>>>;
 type Program = { id: string; name: string };
-
-const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
 
 function emptyDraft(): Draft {
   const blank = () => Object.fromEntries(TERM_FORMS.map((f) => [f, ''])) as Record<TermForm, string>;
@@ -207,7 +205,7 @@ export function TerminologyCard() {
             onClick={() => setLang(l)}
             className={`rounded-lg border px-3 py-1 ${lang === l ? 'border-blue-600 bg-blue-50 text-blue-700 font-medium' : 'border-gray-300 text-gray-700'}`}
           >
-            {LANGUAGE_NAMES[l]}
+            {localeNames[l]}
           </button>
         ))}
       </div>
@@ -246,7 +244,7 @@ export function TerminologyCard() {
           {s.terminologySave}
         </Button>
         <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={resetLocale} data-testid="terminology-reset-locale">
-          {fillTemplate(s.terminologyResetLocale, { language: LANGUAGE_NAMES[lang] })}
+          {fillTemplate(s.terminologyResetLocale, { language: localeNames[lang] })}
         </Button>
         <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={() => save(null)} data-testid="terminology-reset">
           {s.terminologyReset}

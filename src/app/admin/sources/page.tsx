@@ -233,6 +233,7 @@ export default function AdminSourcesPage() {
                       <May permission="user.write"><div className="inline-flex items-center gap-3"><button
                         onClick={() => setEditing(s)}
                         aria-label={`${t.common.edit}: ${s.name}`}
+                        title={`${t.common.edit}: ${s.name}`}
                         data-testid={`source-edit-${s.id}`}
                         className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
                       >
@@ -241,6 +242,7 @@ export default function AdminSourcesPage() {
                         onClick={() => remove(s)}
                         disabled={saving}
                         aria-label={`${t.common.delete}: ${s.name}`}
+                        title={`${t.common.delete}: ${s.name}`}
                         data-testid={`source-delete-${s.id}`}
                         className="p-1 text-gray-400 hover:text-red-600 transition-colors"
                       >

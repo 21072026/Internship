@@ -207,7 +207,7 @@ export default function IntegrationsPage() {
       if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(null); setUrl(''); setEvents([]); await load(); }
     });
   };
-  const delHook = async (id: string) => { if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.common.delete, danger: true }))) return; await write(`/api/admin/webhooks?id=${id}`, { method: 'DELETE' }); await load(); };
+  const delHook = async ({ id, url: to }: Hook) => { if (!(await confirm({ message: t.integrations.webhookDeleteConfirm.replace('{url}', () => to), confirmLabel: t.common.delete, danger: true }))) return; await write(`/api/admin/webhooks?id=${id}`, { method: 'DELETE' }); await load(); };
 
   const patchHook = async (id: string, body: Record<string, unknown>) => {
     const res = await write(`/api/admin/webhooks?id=${id}`, {
@@ -279,7 +279,7 @@ export default function IntegrationsPage() {
       : t.integrations.keyUsage.replace('{n}', n).replace('{period}', period);
   };
   // Soft revoke: the row stays so the activity log keeps a target to point at.
-  const delKey = async (id: string) => { if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.integrations.keyRevoke, danger: true }))) return; await write(`/api/admin/api-keys?id=${id}`, { method: 'DELETE' }); await load(); };
+  const delKey = async ({ id, name }: Key) => { if (!(await confirm({ message: t.integrations.keyRevokeConfirm.replace('{name}', () => name), confirmLabel: t.integrations.keyRevoke, danger: true }))) return; await write(`/api/admin/api-keys?id=${id}`, { method: 'DELETE' }); await load(); };
   const toggleScope = (sc: string) => setKeyScopes((p) => (p.includes(sc) ? p.filter((x) => x !== sc) : [...p, sc]));
   const statusLabel = (st: ApiKeyStatus) =>
     st === 'revoked'
@@ -506,7 +506,7 @@ export default function IntegrationsPage() {
                       <Button size="sm" variant="ghost" data-testid={`webhook-deliveries-toggle-${h.id}`} onClick={() => setShowDeliveries((cur) => (cur === h.id ? null : h.id))}>
                         {showDeliveries === h.id ? t.integrations.deliveriesHide : t.integrations.deliveries}
                       </Button>
-                      <May permission="org.integrations.write"><button onClick={() => delHook(h.id)} aria-label={t.common.delete} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
+                      <May permission="org.integrations.write"><button onClick={() => delHook(h)} aria-label={t.common.delete} title={t.common.delete} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
                     </div>
                   </div>
                   {showDeliveries === h.id && <WebhookDeliveries hookId={h.id} />}
@@ -675,7 +675,7 @@ export default function IntegrationsPage() {
                   </div>
                   {!k.revokedAt && (
                     <May permission="org.integrations.write"><button
-                      onClick={() => delKey(k.id)}
+                      onClick={() => delKey(k)}
                       aria-label={t.integrations.keyRevoke}
                       title={t.integrations.keyRevoke}
                       data-testid={`api-key-revoke-${k.id}`}

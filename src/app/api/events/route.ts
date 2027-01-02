@@ -9,7 +9,8 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { logActivity } from '@/lib/activity';
 import { isValidTimeZone } from '@/lib/timezone';
 import { resolveMeetingLink, meetingLinkRefusal } from '@/lib/meetingRoom';
-import { canCreateEvent, canManageEvent, EVENT_LIMITS, eventEndsAt } from '@/lib/groupEventRule';
+import { capRows, readListLimit } from '@/lib/listLimit';
+import { canCreateEvent, canManageEvent, EVENT_LIMITS, EVENT_LIST_SIZE, eventEndsAt } from '@/lib/groupEventRule';
 import { namedHost } from '@/lib/groupEventHost';
 import { createEventSchema } from '@/lib/groupEventInput';
 import { eventActor, audienceUserIds, eventSelect, eventView, noticeEvent, programIdsOf, visibleEventsWhere } from '@/lib/groupEvents';
@@ -27,20 +28,23 @@ export async function GET(request: Request) {
     if (capGate) return capGate;
     const actor = await eventActor(session.user, orgId);
     const past = new URL(request.url).searchParams.get('when') === 'past';
+    const limit = readListLimit(request, EVENT_LIST_SIZE);
 
     return withTenantScope(session, async () => {
       const where = await visibleEventsWhere(actor);
-      if (!where) return NextResponse.json({ events: [] });
+      if (!where) return NextResponse.json({ events: [], hasMore: false });
       const now = new Date();
       // A session is upcoming until it ENDS, then past — never both. The end is
       // start + length, which SQL is not asked for: the longest session bounds
       // the read and the rows are split here.
-      const rows = (await prisma.programEvent.findMany({
+      const read = await prisma.programEvent.findMany({
         where: { AND: [where, past ? { startsAt: { lt: now } } : { startsAt: { gte: new Date(now.getTime() - EVENT_LIMITS.durationMax * 60_000) } }] },
         select: eventSelect,
         orderBy: { startsAt: past ? 'desc' : 'asc' },
-        take: 100,
-      })).filter((e) => eventEndsAt(e) <= now === past);
+        take: limit + 1,
+      });
+      const { rows: shown, hasMore } = capRows(read, limit);
+      const rows = shown.filter((e) => eventEndsAt(e) <= now === past);
       const ids = rows.map((r) => r.id);
       const [mine, waitlists] = await Promise.all([
         prisma.eventRegistration.findMany({
@@ -55,6 +59,7 @@ export async function GET(request: Request) {
         events: rows.map((e) =>
           eventView(e, { manage: canManageEvent(actor, e), mine: mineBy.get(e.id) ?? null, waitlisted: waitBy.get(e.id) ?? 0 }),
         ),
+        hasMore,
       });
     });
   });

@@ -5024,10 +5024,13 @@ model Evaluation {
   // approves that exact wording (excerptApprovedAt — cleared on every edit),
   // and only then can publish set publishedAt + sharedPublicly. Revoking the
   // TESTIMONIAL consent on either side clears the publish fields immediately.
-  sharedPublicly    Boolean   @default(false)
-  publishedAt       DateTime?
-  publicExcerpt     String?   @db.Text
-  excerptApprovedAt DateTime?
+  sharedPublicly       Boolean   @default(false)
+  publishedAt          DateTime?
+  publicExcerpt        String?   @db.Text
+  excerptApprovedAt    DateTime?
+  // An admin set this comment aside as a testimonial candidate. It changes
+  // nothing else about the evaluation, and is taken back the same way.
+  testimonialSkippedAt DateTime?
 
   relation MentorshipRelation? @relation(fields: [relationId], references: [id], onDelete: Cascade)
   panel    InterviewPanel?     @relation(fields: [panelId], references: [id], onDelete: Cascade)

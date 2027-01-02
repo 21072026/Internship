@@ -55,7 +55,7 @@ test('the ledger shows a failed delivery and its reason; retry appends a new row
     expect(raw).not.toContain('xoxb');
     expect(raw).not.toContain('Ledger Mentee');
     expect(JSON.parse(raw).items).toEqual([
-      { id: failed.id, eventKey: 'deadline.stagePassed', recipient: 'Ledger Mentor', status: 'FAILED', error: 'channel_not_found', createdAt: failed.createdAt.toISOString() },
+      { id: failed.id, eventKey: 'deadline.stagePassed', recipient: 'Ledger Mentor', status: 'FAILED', error: 'channel_not_found', createdAt: failed.createdAt.toISOString(), event: expect.stringContaining('…') },
     ]);
     const f = await as(emails.foreign);
     expect((await f.get(`/api/admin/integrations/chat/deliveries?workspaceId=${ws.id}`)).status()).toBe(404);
@@ -74,6 +74,8 @@ test('the ledger shows a failed delivery and its reason; retry appends a new row
     // The platform's code is explained in words next to it.
     await expect(page.getByTestId(`chat-delivery-${failed.id}`).getByTestId('service-fault')).toHaveAttribute('data-fault', 'gone');
     await expect(row).toContainText('Ledger Mentor');
+    // What it was about, as a sentence: the technical key is only the tooltip.
+    await expect(row).not.toContainText('deadline.stagePassed');
     const [retried] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith(`/chat/deliveries/${failed.id}/retry`), { timeout: 30_000 }),
       page.getByTestId(`chat-retry-${failed.id}`).click(),

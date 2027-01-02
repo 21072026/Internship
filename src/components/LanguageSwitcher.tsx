@@ -1,7 +1,7 @@
 'use client';
 
 import { Languages } from 'lucide-react';
-import { locales, type Locale, LOCALE_COOKIE } from '@/i18n/config';
+import { locales, type Locale, LOCALE_COOKIE, localeNames } from '@/i18n/config';
 import { isPrefixablePath, localizePath, splitLocalePrefix } from '@/lib/localePath';
 
 // The control's own name, in the language it is currently showing. Kept here
@@ -11,8 +11,6 @@ const SWITCHER_LABEL: Record<Locale, string> = { en: 'Language', tr: 'Dil', de: 
 // Each language's own name, spoken in that language (WCAG 3.1.2, #2864): the
 // button text is the two-letter code, which a screen reader would otherwise
 // read as a word of the current interface language.
-const NATIVE_NAME: Record<Locale, string> = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
-
 export function LanguageSwitcher({ current }: { current: Locale }) {
   const set = (locale: Locale) => {
     if (locale === current) return;
@@ -45,7 +43,7 @@ export function LanguageSwitcher({ current }: { current: Locale }) {
           }`}
         >
           {l}
-          <span className="sr-only"> {NATIVE_NAME[l]}</span>
+          <span className="sr-only"> {localeNames[l]}</span>
         </button>
       ))}
     </div>

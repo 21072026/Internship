@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useToast } from '@/components/ui/Toast';
@@ -262,12 +263,12 @@ export default function AdminWeeklyReportsPage() {
             />
           </label>
           <PhoneFilters label={t.candidates.filters} active={[filters.cohortId, filters.mentorId, filters.companyId, filters.status].filter(Boolean).length} onClear={() => set({ cohortId: '', mentorId: '', companyId: '', status: '', search: '' })}>
-          <Select label={T.cohort} value={filters.cohortId} onChange={(e) => set({ cohortId: e.target.value })}
-            options={option((facets?.cohorts ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-cohort" />
-          <Select label={T.mentor} value={filters.mentorId} onChange={(e) => set({ mentorId: e.target.value })}
-            options={option((facets?.mentors ?? []).map((m) => ({ id: m.id, label: m.fullName })))} data-testid="weekly-reports-mentor" />
-          <Select label={T.company} value={filters.companyId} onChange={(e) => set({ companyId: e.target.value })}
-            options={option((facets?.companies ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-company" />
+          <SearchSelect label={T.cohort} value={filters.cohortId} onChange={(cohortId) => set({ cohortId })}
+            options={option((facets?.cohorts ?? []).map((c) => ({ id: c.id, label: c.name })))} testId="weekly-reports-cohort" />
+          <SearchSelect label={T.mentor} value={filters.mentorId} onChange={(mentorId) => set({ mentorId })}
+            options={option((facets?.mentors ?? []).map((m) => ({ id: m.id, label: m.fullName })))} testId="weekly-reports-mentor" />
+          <SearchSelect label={T.company} value={filters.companyId} onChange={(companyId) => set({ companyId })}
+            options={option((facets?.companies ?? []).map((c) => ({ id: c.id, label: c.name })))} testId="weekly-reports-company" />
           <Select label={T.status} value={filters.status} onChange={(e) => set({ status: e.target.value })}
             options={[{ value: '', label: T.all }, { value: 'ACTIVE', label: T.statusActive }, { value: 'COMPLETED', label: T.statusCompleted }]} data-testid="weekly-reports-status" />
           </PhoneFilters>

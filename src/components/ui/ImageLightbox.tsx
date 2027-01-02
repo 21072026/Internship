@@ -139,6 +139,7 @@ export function ImageLightbox({ images, index, onClose, onIndexChange }: ImageLi
           onClick={() => setZoomStep((s) => Math.max(0, s - 1))}
           disabled={zoomStep === 0}
           aria-label={t.imageViewer.zoomOut}
+          title={t.imageViewer.zoomOut}
           data-testid="image-lightbox-zoom-out"
         >
           <ZoomOut className="h-5 w-5" aria-hidden />
@@ -149,6 +150,7 @@ export function ImageLightbox({ images, index, onClose, onIndexChange }: ImageLi
           onClick={() => setZoomStep((s) => Math.min(ZOOM_STEPS.length - 1, s + 1))}
           disabled={zoomStep === ZOOM_STEPS.length - 1}
           aria-label={t.imageViewer.zoomIn}
+          title={t.imageViewer.zoomIn}
           data-testid="image-lightbox-zoom-in"
         >
           <ZoomIn className="h-5 w-5" aria-hidden />
@@ -158,6 +160,7 @@ export function ImageLightbox({ images, index, onClose, onIndexChange }: ImageLi
           download={current.filename || ""}
           className={buttonClass}
           aria-label={t.imageViewer.download}
+          title={t.imageViewer.download}
           data-testid="image-lightbox-download"
           onClick={(e) => e.stopPropagation()}
         >
@@ -203,6 +206,7 @@ export function ImageLightbox({ images, index, onClose, onIndexChange }: ImageLi
             className={buttonClass}
             onClick={() => go(-1)}
             aria-label={t.imageViewer.previous}
+            title={t.imageViewer.previous}
             data-testid="image-lightbox-prev"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden />
@@ -215,6 +219,7 @@ export function ImageLightbox({ images, index, onClose, onIndexChange }: ImageLi
             className={buttonClass}
             onClick={() => go(1)}
             aria-label={t.imageViewer.next}
+            title={t.imageViewer.next}
             data-testid="image-lightbox-next"
           >
             <ChevronRight className="h-5 w-5" aria-hidden />

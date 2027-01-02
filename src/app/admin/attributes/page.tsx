@@ -286,6 +286,7 @@ export default function AdminAttributesPage() {
                           disabled={index === 0 || !!busy}
                           onClick={() => move(index, -1)}
                           aria-label={L.moveUp}
+                          title={L.moveUp}
                           className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30 dark:hover:text-gray-200"
                         >
                           <ArrowUp className="h-4 w-4" />
@@ -295,6 +296,7 @@ export default function AdminAttributesPage() {
                           disabled={index === attributes.length - 1 || !!busy}
                           onClick={() => move(index, 1)}
                           aria-label={L.moveDown}
+                          title={L.moveDown}
                           className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30 dark:hover:text-gray-200"
                         >
                           <ArrowDown className="h-4 w-4" />
@@ -307,6 +309,7 @@ export default function AdminAttributesPage() {
                             setError('');
                           }}
                           aria-label={L.edit}
+                          title={L.edit}
                           className="p-1 text-gray-400 hover:text-blue-600"
                           data-testid={`edit-attribute-${a.key}`}
                         >
@@ -316,6 +319,7 @@ export default function AdminAttributesPage() {
                           type="button"
                           onClick={() => setPendingDelete({ attr: a, refs: null })}
                           aria-label={L.remove}
+                          title={L.remove}
                           className="p-1 text-gray-400 hover:text-red-600"
                           data-testid={`delete-attribute-${a.key}`}
                         >

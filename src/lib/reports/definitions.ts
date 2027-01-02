@@ -145,6 +145,25 @@ export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
       { key: 'reachedOutcome', labelKey: 'col.reachedOutcome', type: 'number' },
     ],
   },
+  // Time given per mentor, for a funder or a volunteer's certificate. What counts
+  // as held is src/lib/mentoringTime.ts. Row-level, like the workload.
+  {
+    key: 'mentoring-time',
+    dateRange: true,
+    segmentSubject: 'mentor',
+    titleKey: 'mentoringTime.title',
+    descriptionKey: 'mentoringTime.description',
+    aggregate: false,
+    capability: 'mentorship',
+    columns: [
+      { key: 'mentor', labelKey: 'col.mentor', type: 'string' },
+      { key: 'mentees', labelKey: 'col.menteesMet', type: 'number' },
+      { key: 'meetings', labelKey: 'col.meetingsHeld', type: 'number' },
+      { key: 'sessions', labelKey: 'col.groupSessions', type: 'number' },
+      { key: 'hours', labelKey: 'col.hours', type: 'average' },
+      { key: 'logged', labelKey: 'col.loggedByHand', type: 'number' },
+    ],
+  },
   {
     key: 'placement-outcomes',
     dateRange: true,

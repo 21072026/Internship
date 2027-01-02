@@ -28,13 +28,14 @@ interface Row {
   publicExcerpt: string | null;
   excerptApprovedAt: string | null;
   publishedAt: string | null;
+  skippedAt: string | null;
   createdAt: string;
   authorName: string;
   authorRole: 'mentor' | 'mentee';
   subjectName: string;
 }
 
-const TABS = ['candidates', 'review', 'published'] as const;
+const TABS = ['candidates', 'review', 'published', 'skipped'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AdminTestimonialsPage() {
@@ -61,7 +62,7 @@ export default function AdminTestimonialsPage() {
     load();
   }, [load]);
 
-  const act = async (evaluationId: string, action: 'saveExcerpt' | 'discard' | 'publish' | 'unpublish', excerpt?: string) => {
+  const act = async (evaluationId: string, action: 'saveExcerpt' | 'discard' | 'skip' | 'unskip' | 'publish' | 'unpublish', excerpt?: string) => {
     const row = rows?.find((r) => r.id === evaluationId);
     if (action === 'saveExcerpt' && row?.publishedAt && !(await confirm({ message: t.testimonials.admin.rewordConfirm, confirmLabel: t.testimonials.admin.sendForApproval }))) return;
     if (action === 'discard' && !(await confirm({ message: t.testimonials.admin.discardConfirm, confirmLabel: t.testimonials.admin.discard, danger: true }))) return;
@@ -73,7 +74,7 @@ export default function AdminTestimonialsPage() {
         body: JSON.stringify({ evaluationId, action, excerpt }),
       });
       if (res.ok) {
-        toast(t.testimonials.admin[({ saveExcerpt: 'sentForApproval', discard: 'discarded', publish: 'published', unpublish: 'unpublished' } as const)[action]]);
+        toast(t.testimonials.admin[({ saveExcerpt: 'sentForApproval', discard: 'discarded', skip: 'skippedNote', unskip: 'unskippedNote', publish: 'published', unpublish: 'unpublished' } as const)[action]]);
         setDrafts(({ [evaluationId]: _sent, ...rest }) => rest);
         load();
       } else {
@@ -89,9 +90,10 @@ export default function AdminTestimonialsPage() {
   useUnsavedChanges((rows ?? []).some(changed));
 
   const buckets: Record<Tab, Row[]> = {
-    candidates: (rows ?? []).filter((r) => !r.publicExcerpt),
+    candidates: (rows ?? []).filter((r) => !r.publicExcerpt && !r.skippedAt),
     review: (rows ?? []).filter((r) => r.publicExcerpt && !r.publishedAt),
     published: (rows ?? []).filter((r) => !!r.publishedAt),
+    skipped: (rows ?? []).filter((r) => !r.publicExcerpt && r.skippedAt),
   };
 
   return (
@@ -101,7 +103,7 @@ export default function AdminTestimonialsPage() {
         <p className="text-gray-500 mt-1">{t.testimonials.admin.subtitle}</p>
       </div>
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist" onKeyDown={tabKeys}>
+      <div className="mb-4 flex flex-wrap gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-2xl" role="tablist" onKeyDown={tabKeys}>
         {TABS.map((k) => (
           <button
             key={k}
@@ -192,6 +194,11 @@ export default function AdminTestimonialsPage() {
                   )}
                   {r.publicExcerpt && !r.publishedAt && (
                     <May permission="content.write"><Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => act(r.id, 'discard')} data-testid={`testimonial-discard-${r.id}`}>{t.testimonials.admin.discard}</Button></May>
+                  )}
+                  {!r.publicExcerpt && (
+                    <May permission="content.write"><Button size="sm" variant="ghost" disabled={busy === r.id || changed(r)} onClick={() => act(r.id, r.skippedAt ? 'unskip' : 'skip')} data-testid={`testimonial-${r.skippedAt ? 'unskip' : 'skip'}-${r.id}`}>
+                      {r.skippedAt ? t.testimonials.admin.unskip : t.testimonials.admin.skip}
+                    </Button></May>
                   )}
                   {r.publishedAt && (
                     <May permission="content.write"><Button size="sm" variant="outline" loading={busy === r.id} onClick={() => act(r.id, 'unpublish')} data-testid={`testimonial-unpublish-${r.id}`}>

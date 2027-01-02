@@ -810,8 +810,9 @@ const messages = {
         title: 'When a programme ends',
         steps: [
           'On “Mentorships”, the filter “End date near or past” lists the pairings that run out. Tick them and extend them together, or choose “Mark as completed”. Both sides are told.',
+          'On the same page, the filter “Completed, no certificate yet” lists who still needs the internship certificate. Tick them and create the certificates together.',
           'For the next round, open the menu of the cohort under “Cohorts” and choose “Clone for next intake”.',
-          'Archive the finished cohort. It is no longer offered for new work; its people and reports stay as they are.',
+          'Archive the finished cohort. It is no longer offered for new work; its people and reports stay as they are. If mentorships are still running or certificates are missing, you are told first, with a link to the list.',
         ],
       },
       requests: {

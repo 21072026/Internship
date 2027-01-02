@@ -55,6 +55,8 @@ import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OWNER_OFF_FILTER, QUIET_FIL
 import { BULK_EXTEND_MAX, ENDING_FILTER, daysUntilEnd, originalDurationMonths } from '@/lib/relationEnding';
 import { useSave } from '@/lib/useSave';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
+import { CertificatesBar } from '@/components/admin/CertificatesBar';
+import { CERTIFICATE_MISSING_FILTER } from '@/lib/certificateTemplates';
 import { ExtendPairsBar } from '@/components/admin/ExtendPairsBar';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
@@ -146,7 +148,7 @@ interface TransferLink {
   mentor?: { id: string; fullName: string } | null;
 }
 
-const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, OWNER_OFF_FILTER, ENDING_FILTER, EVALUATION_DUE_FILTER] as const;
+const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, OWNER_OFF_FILTER, ENDING_FILTER, EVALUATION_DUE_FILTER, CERTIFICATE_MISSING_FILTER] as const;
 
 /** The agreed end of a live pair and, once it is due, the extension by its original length. */
 function PairEnd({ id, start, end, ask, onExtended }: { id: string; start: string; end: string; ask: boolean; onExtended: () => void }) {
@@ -234,7 +236,8 @@ export default function MentorshipPage() {
   // The pairs waiting for somebody, or those of one programme, can be written to, extended or completed together; a pick that left the page is none.
   const [toExtend, setToExtend] = useState<string[]>([]);
   const extending = useMay('relation.write') && wholeOrg && (attentionFilter !== '' || programFilter !== '');
-  const endingIds = relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id);
+  const certifying = attentionFilter === CERTIFICATE_MISSING_FILTER;
+  const endingIds = relations.filter((r) => certifying || r.status === 'ACTIVE').map((r) => r.id);
   useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
@@ -274,7 +277,8 @@ export default function MentorshipPage() {
 
   // What was ticked under one filter is not acted on under another.
   useEffect(() => setToExtend([]), [listQuery]);
-  // Only live pairs are extended, so the whole list is offered where it holds no others.
+  // Only live pairs are extended, so the whole list is offered where it holds no others; every
+  // `attention` filter names one kind of pair.
   const onlyLive = statusFilter === 'ACTIVE' || attentionFilter !== '';
 
   const beginRequest = useLatestRequest();
@@ -847,6 +851,7 @@ export default function MentorshipPage() {
           <option value={OWNER_OFF_FILTER}>{t.candidates.ownerOff}</option>
           <option value={ENDING_FILTER}>{t.relationSchedule.endingFilter}</option>
           {hasEvaluations && <option value={EVALUATION_DUE_FILTER}>{t.relationSchedule.evaluationFilter}</option>}
+          <option value={CERTIFICATE_MISSING_FILTER}>{t.certificatesBulk.filter}</option>
         </select>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
@@ -932,8 +937,11 @@ export default function MentorshipPage() {
       ) : (() => {
         return (
         <div className="space-y-4">
-          {extending && endingIds.length > 0 && <ExtendPairsBar ids={endingIds} selected={toExtend} onSelect={setToExtend} onDone={fetchRelations}
-            rest={onlyLive && <SelectMatching path="/api/mentorship" query={() => new URLSearchParams(listQuery)} rows="relations" ids={endingIds} selected={toExtend} total={total} max={BULK_EXTEND_MAX} onSelect={setToExtend} />} />}
+          {extending && endingIds.length > 0 && (() => {
+            const Bar = certifying ? CertificatesBar : ExtendPairsBar;
+            return <Bar ids={endingIds} selected={toExtend} onSelect={setToExtend} onDone={fetchRelations}
+              rest={onlyLive && <SelectMatching path="/api/mentorship" query={() => new URLSearchParams(listQuery)} rows="relations" ids={endingIds} selected={toExtend} total={total} max={BULK_EXTEND_MAX} onSelect={setToExtend} />} />;
+          })()}
           {relations.map((rel) => (
             <Card key={rel.id} data-testid={`mentorship-row-${rel.id}`}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
